@@ -1,0 +1,123 @@
+// Usage : node generer.mjs histoires/yaourt.json
+// Sortie : sorties/<nom>.mp4 (vertical 1080x1920, voix off + sous-titres)
+import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+
+const FPS = 24;
+const ICI = path.dirname(new URL(import.meta.url).pathname);
+const fichier = process.argv[2];
+if (!fichier) { console.error('Usage : node generer.mjs histoires/mon-histoire.json'); process.exit(1); }
+
+const histoire = JSON.parse(fs.readFileSync(fichier, 'utf8'));
+const nom = path.basename(fichier, '.json');
+const voix = { langue: 'fr', vitesse: 150, hauteur: 40, ...(histoire.voix || {}) };
+const tmp = path.join(ICI, 'sorties', `tmp_${nom}`);
+const dossierImages = path.join(tmp, 'images');
+fs.rmSync(tmp, { recursive: true, force: true });
+fs.mkdirSync(dossierImages, { recursive: true });
+
+const run = (cmd, args) => execFileSync(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'] }).toString();
+const duree = (f) => parseFloat(run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]));
+
+// 1. Voix off, plan par plan
+console.log('🎙️  Voix off…');
+const plans = histoire.plans.map((p, i) => {
+  const wav = path.join(tmp, `voix_${i}.wav`);
+  run('espeak-ng', ['-v', voix.langue, '-s', String(voix.vitesse), '-p', String(voix.hauteur), '-w', wav, p.voix_texte || p.texte]);
+  const parole = duree(wav);
+  return { ...p, wav, parole, duree: Math.max(1.8, parole + (p.pause ?? 0.45)) };
+});
+
+// 2. Images 3D, rendues dans un navigateur sans écran
+console.log('🎬 Rendu 3D…');
+const serveur = http.createServer((req, res) => {
+  const f = path.join(ICI, decodeURIComponent(req.url.split('?')[0]));
+  if (!f.startsWith(ICI) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
+  const type = f.endsWith('.js') ? 'text/javascript' : f.endsWith('.html') ? 'text/html' : 'application/octet-stream';
+  res.writeHead(200, { 'Content-Type': type }); fs.createReadStream(f).pipe(res);
+}).listen(0);
+const port = serveur.address().port;
+const navigateur = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await navigateur.newPage({ viewport: { width: 720, height: 1280 } });
+page.on('pageerror', (e) => console.error('Erreur page :', e.message));
+await page.goto(`http://localhost:${port}/scene.html`);
+await page.waitForFunction(() => window.pret === true, null, { timeout: 30000 });
+
+let n = 0;
+for (const [i, p] of plans.entries()) {
+  await page.evaluate(([d, o]) => window.preparer(d, o), [p.decor, p.options || {}]);
+  const total = Math.ceil(p.duree * FPS);
+  p.images = total;
+  for (let f = 0; f < total; f++) {
+    const url = await page.evaluate((t) => window.image(t), f / FPS);
+    fs.writeFileSync(path.join(dossierImages, `${String(n++).padStart(5, '0')}.jpg`), Buffer.from(url.split(',')[1], 'base64'));
+  }
+  console.log(`   plan ${i + 1}/${plans.length} (${p.decor}) ✓`);
+}
+await navigateur.close();
+serveur.close();
+
+// 3. Piste audio : chaque voix complétée par du silence jusqu'à la fin du plan
+const liste = plans.map((p, i) => {
+  const out = path.join(tmp, `plan_${i}.wav`);
+  run('ffmpeg', ['-y', '-i', p.wav, '-af', 'apad', '-t', (p.images / FPS).toFixed(3), '-ar', '44100', '-ac', '1', out]);
+  return `file '${out}'`;
+});
+fs.writeFileSync(path.join(tmp, 'liste.txt'), liste.join('\n'));
+const audio = path.join(tmp, 'voix.wav');
+run('ffmpeg', ['-y', '-f', 'concat', '-safe', '0', '-i', path.join(tmp, 'liste.txt'), '-c', 'copy', audio]);
+
+// 4. Sous-titres : gros mots blancs, 1 à 3 mots à la fois, avec un petit "pop"
+const ts = (s) => { const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, sec = (s % 60).toFixed(2).padStart(5, '0'); return `${h}:${String(m).padStart(2, '0')}:${sec}`; };
+function morceaux(texte) {
+  const mots = texte.toUpperCase().split(/\s+/).filter(Boolean), out = [];
+  let cur = [];
+  for (const m of mots) {
+    if (cur.length && (cur.join(' ').length + m.length > 13 || cur.length >= 3)) { out.push(cur.join(' ')); cur = []; }
+    cur.push(m);
+  }
+  if (cur.length) out.push(cur.join(' '));
+  return out;
+}
+let ass = `[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Gros,DejaVu Sans,104,&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,-1,0,0,0,100,100,0,0,1,8,4,2,60,60,620,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+`;
+let debut = 0;
+for (const p of plans) {
+  const fin = debut + p.images / FPS;
+  const ms = morceaux(p.texte), poids = ms.map((m) => m.length + 3), somme = poids.reduce((a, b) => a + b, 0);
+  let t = debut + 0.05;
+  ms.forEach((m, k) => {
+    const d = (p.parole * poids[k]) / somme;
+    const t2 = k === ms.length - 1 ? fin - 0.02 : t + d;
+    ass += `Dialogue: 0,${ts(t)},${ts(t2)},Gros,,0,0,0,,{\\fscx70\\fscy70\\t(0,90,\\fscx100\\fscy100)}${m}\n`;
+    t = t2;
+  });
+  debut = fin;
+}
+const fichierAss = path.join(tmp, 'sous-titres.ass');
+fs.writeFileSync(fichierAss, ass);
+
+// 5. Montage final
+console.log('🎞️  Montage…');
+const sortie = path.join(ICI, 'sorties', `${nom}.mp4`);
+run('ffmpeg', ['-y', '-framerate', String(FPS), '-i', path.join(dossierImages, '%05d.jpg'), '-i', audio,
+  '-vf', `scale=1080:1920:flags=lanczos,ass=${fichierAss}`, '-c:v', 'libx264', '-preset', 'medium', '-crf', '20',
+  '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', sortie]);
+if (!process.env.GARDER_TMP) fs.rmSync(tmp, { recursive: true, force: true });
+console.log(`✅ Vidéo prête : ${sortie} (${debut.toFixed(1)} s)`);

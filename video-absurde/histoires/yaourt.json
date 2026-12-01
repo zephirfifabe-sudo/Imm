@@ -1,0 +1,13 @@
+{
+  "titre": "Le yaourt",
+  "voix": { "vitesse": 145, "hauteur": 35 },
+  "plans": [
+    { "texte": "Son coloc a mangé son yaourt.", "decor": "cuisine", "options": { "action": "mange" } },
+    { "texte": "Il ne dit rien.", "decor": "gros_plan" },
+    { "texte": "Il saisit l'ONU.", "voix_texte": "Il saisit l'O. N. U.", "decor": "gros_plan", "options": { "telephone": true } },
+    { "texte": "Sommet extraordinaire à New York.", "voix_texte": "Sommet extraordinaire à Niou York.", "decor": "sommet" },
+    { "texte": "Les casques bleus débarquent dans la cuisine.", "decor": "cuisine", "options": { "action": "panique", "soldats": true } },
+    { "texte": "Le coloc doit rendre le yaourt devant le monde entier.", "decor": "cuisine", "options": { "action": "rend", "soldats": true, "flashs": true } },
+    { "texte": "Et toi, on t'a déjà volé ton yaourt ?", "decor": "gros_plan", "options": { "regard": true } }
+  ]
+}

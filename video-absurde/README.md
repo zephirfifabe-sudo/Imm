@@ -1,0 +1,46 @@
+# Vidéos absurdes en 3D
+
+Ce générateur transforme une petite histoire écrite dans un fichier texte en vidéo verticale (1080×1920), prête pour Reels et TikTok. Il fabrique :
+- des personnages 3D en blocs, au style volontairement « low-cost » ;
+- une voix off de synthèse ;
+- de gros sous-titres blancs qui apparaissent 1 à 3 mots à la fois.
+
+## Lancer
+
+```bash
+cd video-absurde
+npm install
+node generer.mjs histoires/yaourt.json
+# → sorties/yaourt.mp4
+```
+
+Il faut `ffmpeg`, `espeak-ng` (`apt-get install espeak-ng`), Node 18 ou plus récent, et Playwright avec Chromium.
+
+## Écrire une histoire
+
+Copie `histoires/yaourt.json` et modifie-le. Chaque plan correspond à une phrase :
+
+```json
+{ "texte": "Il saisit l'ONU.", "voix_texte": "Il saisit l'O. N. U.", "decor": "gros_plan", "options": { "telephone": true } }
+```
+
+- `texte` : la phrase affichée en sous-titres.
+- `voix_texte` (facultatif) : la même phrase écrite pour que la voix la prononce bien.
+- `pause` (facultatif) : les secondes de silence après la phrase (0,45 par défaut).
+- `voix` (en haut du fichier) : `vitesse` (de 80 à 250) et `hauteur` (de 0 à 99).
+
+## Décors disponibles
+
+| décor | options |
+|---|---|
+| `cuisine` | `action` : `mange`, `panique`, `rend` ou `attend` · `soldats` : true · `flashs` : true |
+| `gros_plan` | `telephone` : true · `regard` : true (regarde la caméra) |
+| `sommet` | aucune (salle de sommet international) |
+| `rue_nuit` | aucune (le héros titube dans la rue la nuit) |
+
+Pour ajouter un décor, écris une nouvelle fonction `decors.mon_decor = (o) => { …; return (t) => { … } }` dans `scene.js`.
+
+## Améliorer le rendu
+
+- **Une voix plus naturelle** : remplace l'étape `espeak-ng` dans `generer.mjs` par une voix ElevenLabs, ou enregistre ta propre voix.
+- **Musique et bruitages** : ajoute-les ensuite dans CapCut.
