@@ -46,7 +46,8 @@ const port = serveur.address().port;
 const navigateur = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await navigateur.newPage({ viewport: { width: 720, height: 1280 } });
 page.on('pageerror', (e) => console.error('Erreur page :', e.message));
-await page.goto(`http://localhost:${port}/scene.html`);
+const qualite = process.env.QUALITE || 'haute'; // QUALITE=rapide pour un aperçu 2x plus rapide
+await page.goto(`http://localhost:${port}/scene.html?qualite=${qualite}`);
 await page.waitForFunction(() => window.pret === true, null, { timeout: 30000 });
 
 let n = 0;
@@ -58,7 +59,7 @@ for (const [i, p] of plans.entries()) {
     const url = await page.evaluate((t) => window.image(t), f / FPS);
     fs.writeFileSync(path.join(dossierImages, `${String(n++).padStart(5, '0')}.jpg`), Buffer.from(url.split(',')[1], 'base64'));
   }
-  console.log(`   plan ${i + 1}/${plans.length} (${p.decor}) ✓`);
+  console.log(`   plan ${i + 1}/${plans.length} (${p.decor}, ${total} images) ✓`);
 }
 await navigateur.close();
 serveur.close();
@@ -92,7 +93,7 @@ PlayResY: 1920
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Gros,DejaVu Sans,104,&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,-1,0,0,0,100,100,0,0,1,8,4,2,60,60,620,1
+Style: Gros,Montserrat Black,100,&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,0,0,0,0,100,100,0,0,1,7,3,2,60,60,620,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text

@@ -1,7 +1,8 @@
 # Vidéos absurdes en 3D
 
 Ce générateur transforme une petite histoire écrite dans un fichier texte en vidéo verticale (1080×1920), prête pour Reels et TikTok. Il fabrique :
-- des personnages 3D en blocs, au style volontairement « low-cost » ;
+- des personnages 3D arrondis en style cartoon, avec des yeux qui clignent, une bouche qui parle et des bras articulés ;
+- un éclairage studio, de l'occlusion ambiante, du flou d'arrière-plan sur les gros plans, du halo lumineux, du vignettage et du grain ;
 - une voix off de synthèse ;
 - de gros sous-titres blancs qui apparaissent 1 à 3 mots à la fois.
 
@@ -12,9 +13,14 @@ cd video-absurde
 npm install
 node generer.mjs histoires/yaourt.json
 # → sorties/yaourt.mp4
+
+# aperçu 2 fois plus rapide (sans occlusion ambiante)
+QUALITE=rapide node generer.mjs histoires/yaourt.json
 ```
 
-Il faut `ffmpeg`, `espeak-ng` (`apt-get install espeak-ng`), Node 18 ou plus récent, et Playwright avec Chromium.
+Le rendu prend environ 1 seconde par image (24 images par seconde de vidéo) sur une machine sans carte graphique.
+
+Il faut `ffmpeg`, `espeak-ng` et la police Montserrat (`apt-get install espeak-ng fonts-montserrat`), Node 18 ou plus récent, et Playwright avec Chromium.
 
 ## Écrire une histoire
 
@@ -37,6 +43,8 @@ Copie `histoires/yaourt.json` et modifie-le. Chaque plan correspond à une phras
 | `gros_plan` | `telephone` : true · `regard` : true (regarde la caméra) |
 | `sommet` | aucune (salle de sommet international) |
 | `rue_nuit` | aucune (le héros titube dans la rue la nuit) |
+
+Pour créer un personnage dans `scene.js`, appelle `personnage({ ... })`. Les options possibles : `peau`, `haut`, `veste`, `bas`, `cravate`, `cheveux` (null = pas de cheveux), `coiffure` (`court`, `banane` ou `chauve`), `casque`, `iris`, `corpulence`.
 
 Pour ajouter un décor, écris une nouvelle fonction `decors.mon_decor = (o) => { …; return (t) => { … } }` dans `scene.js`.
 
