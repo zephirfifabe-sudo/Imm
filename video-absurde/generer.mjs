@@ -61,7 +61,7 @@ await page.waitForFunction(() => window.pret === true, null, { timeout: 30000 })
 
 let n = 0;
 for (const [i, p] of plans.entries()) {
-  await page.evaluate(([d, o]) => window.preparer(d, o), [p.decor, p.options || {}]);
+  await page.evaluate(([d, o]) => window.preparer(d, o), [p.decor, { ...(p.options || {}), duree: p.duree }]);
   const total = Math.ceil(p.duree * FPS);
   p.images = total;
   for (let f = 0; f < total; f++) {
