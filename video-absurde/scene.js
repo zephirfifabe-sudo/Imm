@@ -230,6 +230,7 @@ function personnage(o = {}) {
     tete.add(rot(sc(at(dessus, 0, 0.012, -0.012), 1, 1.12, 1.04), -0.22, 0, 0));
     const arriere = new THREE.Mesh(new THREE.SphereGeometry(0.208, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.55), mh);
     tete.add(rot(sc(at(arriere, 0, 0.0, -0.02), 1, 1.1, 1.03), -1.2, 0, 0));
+    if (p.coiffure === 'long') { tete.add(at(sc(capsule(0.19, 0.22, mh), 1.05, 1, 0.55), 0, -0.14, -0.11)); }
     if (p.coiffure === 'banane') tete.add(at(rot(sc(capsule(0.07, 0.16, mh), 1, 1, 0.9), 0, 0, Math.PI / 2), 0, 0.2, 0.1));
   }
   g.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
@@ -499,7 +500,7 @@ decors.sommet = () => {
 };
 
 // Rue la nuit, le héros titube
-decors.rue_nuit = () => {
+decors.rue_nuit = (o = {}) => {
   base(0x070b1a, { env: 0.08, cle: 0.25, couleurCle: 0x8090ff, hemi: 0.05, contre: 0.5, brouillard: [8, 40] });
   const trottoir = new THREE.Mesh(new THREE.PlaneGeometry(4, 60), new THREE.MeshStandardMaterial({ map: texture(texCarrelage('#5a5468', null, 4, '#3a3546'), 256, [2, 30]), roughness: 0.6 }));
   trottoir.rotation.x = -Math.PI / 2; at(trottoir, 0, 0.001, -20); trottoir.receiveShadow = true; scene.add(trottoir);
@@ -518,7 +519,7 @@ decors.rue_nuit = () => {
     scene.add(at(cyl(0.05, 0.07, 4, 0x2a2a2a, { metalness: 0.6, roughness: 0.4 }), 2.1, 2, -i * 6));
     scene.add(at(sc(sphere(0.18, 0xffffee, { emissive: 0xffe0a0, emissiveIntensity: 6 }), 1, 0.6, 1), 1.95, 4.0, -i * 6));
   }
-  const heros = personnage({ haut: 0xf4efe6, veste: 0x2f7d5a, bas: 0x2b3550, cheveux: 0xb7792e, peau: PEAUX[0], iris: 0x3d6fa0 });
+  const heros = window.__heros(o.tenue ?? 'normal');
   scene.add(heros.g);
   return (t) => {
     vivant(heros, t, 3);
@@ -543,11 +544,18 @@ function heros(tenue = 'normal') {
     pyjama: { ...HEROS, veste: null, haut: 0x6f8fd9, bas: 0x6f8fd9 },
     costume: { ...HEROS, haut: 0xffffff, veste: 0x151515, bas: 0x151515, cravate: 0x151515 },
     legion: { ...HEROS, veste: null, haut: 0x8b8a5c, bas: 0x6e6d47, chaussures: 0x1a1a1a },
+    licorne: { ...HEROS, veste: null, haut: 0xf7e6f2, bas: 0xf7e6f2, chaussures: 0xffb0d0 },
     moine: { ...HEROS, veste: null, haut: 0xe07b1f, bas: 0xd06a18, coiffure: 'chauve', chaussures: 0x6a4a2a },
   };
   const p = personnage(tenues[tenue] || HEROS);
   if (tenue === 'moine') p.torse.add(at(rot(box(0.13, 0.82, 0.335, 0xa8361a, { roughness: 0.9 }), 0, 0, 0.6), 0, 0.37, 0));
   if (tenue === 'legion') kepi(p);
+  if (tenue === 'licorne') {
+    const corne = at(rot(cyl(0.0, 0.045, 0.22, 0xffd84a, { roughness: 0.3, metalness: 0.4, emissive: 0x8a6a00, emissiveIntensity: 0.3 }, 12), 0.35, 0, 0), 0, 0.3, 0.08); p.tete.add(corne);
+    for (const s of [-1, 1]) p.tete.add(at(rot(cyl(0.0, 0.04, 0.09, 0xf7e6f2, {}, 8), 0, 0, -s * 0.4), s * 0.13, 0.24, -0.02));
+    const criniere = mat(0xc77dff, { roughness: 0.8 });
+    for (let i = 0; i < 4; i++) p.tete.add(at(sc(sphere(0.045, [0xff7eb6, 0xc77dff, 0x7ec8ff, 0xffd84a][i]), 1, 1, 0.8), 0, 0.2 - i * 0.07, -0.19 - i * 0.01));
+  }
   return p;
 }
 function kepi(p, echelle = 1) {
@@ -767,7 +775,7 @@ decors.chambre = (o = {}) => {
   scene.add(at(rbox(0.5, 0.05, 0.5, 0.02, 0x222222), -1.75, 0.5, -0.3));
 
   // personnages
-  const passe = heros('pyjama');
+  const passe = heros(o.tenue ?? 'licorne');
   const auBureau = mode === 'ordi' || mode === 'nuage';
   if (auBureau) { asseoir(passe, true); passe.g.position.set(-1.75, -0.42, -0.3); passe.g.rotation.y = Math.PI; }
   else { asseoir(passe); passe.g.position.set(0, -0.3, -0.55); }
@@ -775,9 +783,9 @@ decors.chambre = (o = {}) => {
   // téléphone tenu devant lui (écran vers son visage)
   const tel = new THREE.Group();
   tel.add(rbox(0.085, 0.17, 0.012, 0.005, 0x151515, { roughness: 0.2, metalness: 0.5 }));
-  tel.add(at(box(0.075, 0.155, 0.002, 0xeaf2ff, { emissive: 0xcfe0ff, emissiveIntensity: 1.5 }), 0, 0, 0.007));
+  tel.add(at(box(0.075, 0.155, 0.002, 0xeaf2ff, { emissive: 0xcfe0ff, emissiveIntensity: 0.5 }), 0, 0, 0.007));
   rot(at(tel, 0, 0.52, 0.34), -2.0, 0, 0);
-  const lumTel = new THREE.PointLight(0x9fc0ff, 2.5, 1.2); lumTel.position.set(0, 0.75, 0.32);
+  const lumTel = new THREE.PointLight(0x9fc0ff, 1.2, 1.2); lumTel.position.set(0, 0.75, 0.32);
   if (!auBureau && mode !== 'insomnie') { passe.torse.add(tel); passe.torse.add(lumTel); }
   if (mode === 'horreur') { lumTel.intensity = 3.5; }
 
@@ -794,6 +802,12 @@ decors.chambre = (o = {}) => {
   }
   if (mode === 'sursaut') coeursSortent = jaillissement(passe.torse, 24, V(0, 0.6, 0.4), 0.35, 1.1);
   if (mode === 'double') mise.blanc = (t) => Math.max(0, 1 - t * 2.2);
+  let porte = null, agents = [];
+  if (mode === 'raid') {
+    porte = at(new THREE.Group(), -2.48, 0, 0.9); porte.add(at(rbox(0.06, 2.1, 0.9, 0.01, 0x8a6a4a), 0, 1.05, 0)); scene.add(porte);
+    for (let i = 0; i < 3; i++) { const a = agentRaid(); scene.add(a.g); agents.push(a); }
+    const aube = new THREE.PointLight(0xffffff, 0, 8); aube.position.set(-2.3, 2, 0.9); scene.add(aube); porte.userData.l = aube;
+  }
 
   return (t) => {
     vivant(passe, t, 3);
@@ -806,6 +820,22 @@ decors.chambre = (o = {}) => {
       expression(passe, 'blase'); passe.armL.quaternion.identity(); passe.armR.quaternion.identity();
       passe.armL.userData.coude.quaternion.identity(); passe.armR.userData.coude.quaternion.identity();
       camera.position.set(0.9, 1.5, 2.6 - t * 0.15); camera.lookAt(0.3, 1.1, -0.4);
+    } else if (mode === 'determine') {
+      expression(passe, 'blase'); passe.yeux.forEach((y) => (y.userData.ouverture = 0.4));
+      passe.sourcils.forEach((b) => { b.position.y = 0.088; b.rotation.z = Math.PI / 2 - b.userData.cote * 0.12 - b.userData.cote * 0.4; });
+      passe.tete.rotation.x = 0.05; tel.visible = false; lumTel.intensity = 0;
+      orienter(passe.armR, V(0.3, -0.3, 0.7)); orienter(passe.armR.userData.coude, V(-0.3, 1, 0.3), passe.armR);
+      camera.position.set(0.05, 1.7, 1.0 - t * 0.15); camera.lookAt(0, 1.62, -0.55);
+    } else if (mode === 'raid') {
+      expression(passe, 'horreur');
+      const e = Math.min(1, t / 0.35);
+      porte.rotation.z = e * 1.4; porte.position.x = -2.48 + e * 0.6; porte.position.y = e * 0.2; porte.userData.l.intensity = e * 12;
+      orienter(passe.armL, V(-0.6, 0.7, 0.2)); orienter(passe.armR, V(0.6, 0.7, 0.2));
+      passe.armL.userData.coude.quaternion.identity(); passe.armR.userData.coude.quaternion.identity(); passe.tete.rotation.x = 0;
+      tel.visible = false; lumTel.intensity = 0;
+      agents.forEach((a, i) => { const d = Math.max(0, Math.min(1, (t - 0.25 - i * 0.15) / 0.7)); a.g.position.set(-2.6 + d * (1.4 + i * 0.25), 0, 0.9 + (i - 1) * 0.55 * d); a.g.rotation.y = Math.PI / 2 - 0.3; if (d < 1) marche(a, t * 1.3 + i, 10, 0.6); vivant(a, t, 60 + i); });
+      mise.secousse = t > 0.2 && t < 0.6 ? 0.06 : 0.01;
+      camera.position.set(1.6, 1.8, 3.8); camera.lookAt(-0.4, 1.1, -0.1);
     } else if (mode === 'stalk') {
       expression(passe, 'neutre');
       passe.armR.userData.coude.rotateX(Math.sin(t * 9) * 0.06);
@@ -953,18 +983,29 @@ decors.ecran = (o = {}) => {
       });
       g.textAlign = 'left';
       coeurs(t);
+    } else if (mode === 'horsligne') {
+      g.fillStyle = '#f2f2f2'; g.fillRect(0, 0, W, H);
+      barreApp(g, '', '03:41');
+      g.fillStyle = '#fff'; g.fillRect(380, 10, 150, 36); g.fillStyle = '#ff3a3a'; g.font = POLICE(700, 20); g.fillText('✕ réseau', 420, 34);
+      const apps = ['🎵', '📷', '▶️', '👻', '🐦', '💬'];
+      apps.forEach((a, i) => { const x = 80 + (i % 3) * 150, y = 260 + Math.floor(i / 3) * 170; g.globalAlpha = 0.35; g.fillStyle = '#ccc'; rondRect(g, x, y, 110, 110, 26); g.fill(); g.font = POLICE(400, 60); g.fillText(a, x + 22, y + 78); g.globalAlpha = 1; });
+      g.strokeStyle = '#999'; g.lineWidth = 10; g.lineCap = 'round';
+      for (let i = 1; i <= 3; i++) { g.beginPath(); g.arc(270, 820, i * 45, Math.PI * 1.2, Math.PI * 1.8); g.stroke(); }
+      g.strokeStyle = '#ff3a3a'; g.beginPath(); g.moveTo(170, 690); g.lineTo(370, 850); g.stroke();
+      g.fillStyle = '#333'; g.font = POLICE(800, 34); g.textAlign = 'center'; g.fillText('Aucune connexion', 270, 920);
+      g.fillStyle = '#888'; g.font = POLICE(500, 22); g.fillText('Nouvelle tentative' + '.'.repeat(1 + Math.floor(t * 3) % 3), 270, 965); g.textAlign = 'left';
     } else if (mode === 'notif' || mode === 'message') {
       if (mode === 'notif') {
         const fond = g.createLinearGradient(0, 0, 0, H); fond.addColorStop(0, '#ff9a5a'); fond.addColorStop(1, '#ffd6a0');
         g.fillStyle = fond; g.fillRect(0, 0, W, H);
         g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = POLICE(600, 26); g.fillText('mardi 2 décembre', 270, 170);
-        g.font = POLICE(800, 130); g.fillText('08:12', 270, 300); g.textAlign = 'left';
+        g.font = POLICE(800, 130); g.fillText(o.heure ?? '08:12', 270, 300); g.textAlign = 'left';
         const y = -150 + Math.min(1, Math.max(0, (t - 0.4) * 3)) * 520;
         g.fillStyle = 'rgba(255,255,255,0.92)'; rondRect(g, 24, y, 492, 120, 26); g.fill();
         const ic = g.createLinearGradient(44, y + 22, 100, y + 78); ic.addColorStop(0, '#ffb13b'); ic.addColorStop(1, '#e8327a');
         g.fillStyle = ic; rondRect(g, 44, y + 24, 56, 56, 14); g.fill();
-        g.fillStyle = '#111'; g.font = POLICE(800, 22); g.fillText('camille_du_83', 116, y + 50);
-        g.font = POLICE(400, 22); g.fillText("t'es réveillé ? 😳", 116, y + 84);
+        g.fillStyle = '#111'; g.font = POLICE(800, 22); g.fillText(o.titre ?? 'camille_du_83', 116, y + 50);
+        g.font = POLICE(400, 21); g.fillText(o.texte ?? "t'es réveillé ? 😳", 116, y + 84);
         g.fillStyle = '#777'; g.font = POLICE(400, 16); g.fillText('maintenant', 410, y + 50);
       } else {
         g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
@@ -979,8 +1020,12 @@ decors.ecran = (o = {}) => {
         } else {
           const s = Math.min(1, (t - 0.7) * 6);
           g.save(); g.translate(86, 640); g.scale(s, s);
-          g.fillStyle = '#efefef'; rondRect(g, 0, -30, 300, 60, 30); g.fill();
-          g.fillStyle = '#111'; g.font = POLICE(500, 26); g.fillText("t'es réveillé ? 😳", 22, 9); g.restore();
+          g.font = POLICE(500, 26);
+          const mots = (o.texte ?? "t'es réveillé ? 😳").split(' '), lignes = [''];
+          for (const m of mots) { const l = lignes[lignes.length - 1]; if (g.measureText(l + ' ' + m).width > 330 && l) lignes.push(m); else lignes[lignes.length - 1] = l ? l + ' ' + m : m; }
+          const hb = 30 + lignes.length * 34;
+          g.fillStyle = '#efefef'; rondRect(g, 0, -30, 380, hb, 28); g.fill();
+          g.fillStyle = '#111'; lignes.forEach((l, i) => g.fillText(l, 22, 9 + i * 34)); g.restore();
         }
         g.fillStyle = '#f2f2f2'; rondRect(g, 20, H - 90, 500, 60, 30); g.fill();
         g.fillStyle = '#999'; g.font = POLICE(400, 20); g.fillText('Votre message…', 50, H - 52);
@@ -994,6 +1039,567 @@ decors.ecran = (o = {}) => {
   };
 };
 
+// @@DOMINO@@
+// =====================================================================
+// Version « domino » : nouveaux personnages et décors
+// =====================================================================
+function agentRaid(texte = 'RAID') {
+  const p = personnage({ haut: 0x16181c, bas: 0x16181c, casque: 0x0c0c0e, cheveux: null, chaussures: 0x050505, peau: PEAUX[1] });
+  p.tete.add(at(rbox(0.3, 0.12, 0.05, 0.03, 0x111111, { roughness: 0.1, metalness: 0.4 }), 0, 0.03, 0.2));
+  const bouclier = new THREE.Group();
+  bouclier.add(rbox(0.55, 1.0, 0.04, 0.03, 0x222630, { roughness: 0.3, metalness: 0.3 }));
+  const pt = panneauTexte(texte, 0.4, 0.14, '#222630', '#ffffff'); at(pt, 0, 0.3, 0.025); bouclier.add(pt);
+  at(bouclier, -0.1, 0.35, 0.35); p.torse.add(bouclier);
+  return p;
+}
+function gerant() {
+  const p = personnage({ haut: 0xf4f4f4, bas: 0x2e2e2e, cheveux: 0x1a1a1a, peau: PEAUX[2], corpulence: 1.35 });
+  p.torse.add(at(sc(capsule(0.2, 0.25, 0xffffff, { roughness: 0.9 }), 1.38, 0.95, 0.85), 0, 0.3, 0.02));
+  p.tete.add(at(rot(sc(capsule(0.025, 0.1, 0x1a1a1a), 1, 1, 0.6), 0, 0, Math.PI / 2), 0, -0.065, 0.2));
+  return p;
+}
+function broche() {
+  const g = new THREE.Group();
+  g.add(cyl(0.012, 0.012, 1.1, 0xbbbbbb, { metalness: 1, roughness: 0.2 }));
+  const viande = cyl(0.17, 0.08, 0.6, 0x9a5a2a, { roughness: 0.8 }, 12);
+  g.add(at(viande, 0, 0.05, 0)); g.userData.viande = viande;
+  return g;
+}
+function camille() {
+  const p = personnage({ haut: 0xff6b8a, bas: 0x3a4a7a, cheveux: 0x5a3420, coiffure: 'long', peau: PEAUX[1], iris: 0x3a2a1a, corpulence: 0.9 });
+  for (const s of [-1, 1]) { const j = at(sc(sphere(0.04, 0xff8fa0, { roughness: 0.6, transparent: true, opacity: 0.0 }), 1, 0.6, 0.4), s * 0.11, -0.04, 0.17); p.tete.add(j); (p.joues = p.joues || []).push(j); }
+  return p;
+}
+function rueNocturne(o = {}) {
+  const sol = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ map: texture(texCarrelage(o.jour ? '#b8b2bc' : '#5a5468', null, 4, o.jour ? '#8a8490' : '#3a3546'), 256, [12, 12]), roughness: 0.6 }));
+  sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true; scene.add(sol);
+  const route = new THREE.Mesh(new THREE.PlaneGeometry(30, 8), mat(o.jour ? 0x4a4a52 : 0x1c1c22, { roughness: 0.4 })); route.rotation.x = -Math.PI / 2; at(route, 0, 0.005, 6); scene.add(route);
+  for (let i = -3; i <= 3; i++) {
+    const h = 6 + rnd(i + 10) * 4;
+    scene.add(at(box(4.2, h, 0.4, [0x3a3446, 0x463a3a, 0x34404a][(i + 3) % 3]), i * 4.3, h / 2, -2.2));
+    for (let f = 0; f < 6; f++) {
+      const allume = !o.jour && rnd(i * 7 + f + 40) > 0.5;
+      scene.add(at(box(0.7, 0.9, 0.05, allume ? 0xffe9b0 : o.jour ? 0x8fb0d0 : 0x1a1a2a, allume ? { emissive: 0xffc870, emissiveIntensity: 1.6 } : { roughness: 0.2 }), i * 4.3 + ((f % 3) - 1) * 1.3, 3 + Math.floor(f / 3) * 1.8, -1.98));
+    }
+  }
+}
+function lampadaire(x, z, allume = true) {
+  scene.add(at(cyl(0.05, 0.07, 4, 0x2a2a2a, { metalness: 0.6, roughness: 0.4 }), x, 2, z));
+  const ampoule = at(sc(sphere(0.18, 0xffffee, { emissive: 0xffe0a0, emissiveIntensity: allume ? 6 : 0 }), 1, 0.6, 1), x, 4.0, z); scene.add(ampoule);
+  const l = new THREE.PointLight(0xffd090, allume ? 16 : 0, 10, 1.6); l.position.set(x, 3.8, z + 0.2); scene.add(l);
+  return { ampoule, l, on(v) { ampoule.material = mat(0xffffee, { emissive: 0xffe0a0, emissiveIntensity: v ? 6 : 0 }); l.intensity = v ? 16 : 0; } };
+}
+function feuRouge(x, z) {
+  scene.add(at(cyl(0.05, 0.05, 2.6, 0x333333), x, 1.3, z));
+  scene.add(at(rbox(0.28, 0.75, 0.22, 0.04, 0x1a1a1a), x, 2.8, z));
+  const feux = [0xff2020, 0xffa000, 0x20ff60].map((c, i) => { const m = sphere(0.075, 0x111111, { emissive: c, emissiveIntensity: i === 0 ? 3 : 0.05 }); at(m, x, 3.03 - i * 0.23, z + 0.11); scene.add(m); return m; });
+  return { on(v) { feux[0].material = mat(0x111111, { emissive: 0xff2020, emissiveIntensity: v ? 3 : 0 }); } };
+}
+function cables(parent, n, origine, taille) {
+  const couleurs = [0xff3030, 0xffd020, 0x30c050, 0xffffff, 0x222222, 0xff8020, 0xa040ff, 0x30d0ff];
+  for (let i = 0; i < n; i++) {
+    const pts = []; for (let k = 0; k < 5; k++) pts.push(V(origine.x + (rnd(i * 11 + k) - 0.5) * taille.x, origine.y + (k / 4 - 0.5) * taille.y + (rnd(i + k * 3) - 0.5) * 0.2, origine.z + (rnd(i * 7 + k) - 0.5) * taille.z));
+    const t = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 20, 0.008, 5), mat(couleurs[i % couleurs.length], { roughness: 0.5 }));
+    parent.add(t);
+  }
+}
+
+// ---------- boîtier de la fibre ----------  modes : arrive | ouvre | tire | direct
+decors.boitier = (o = {}) => {
+  const mode = o.mode ?? 'arrive', jour = mode === 'direct', D = o.duree ?? 3;
+  base(jour ? 0x9cc8ec : 0x070b1a, jour ? { env: 0.7, cle: 2.4, hemi: 0.3 } : { env: 0.12, cle: 0.7, couleurCle: 0x8090ff, hemi: 0.06, contre: 0.5, brouillard: [8, 30] });
+  rueNocturne({ jour });
+  const lamp = lampadaire(2.2, 0.4, !jour); feuRouge(-2.4, 1.6);
+  const boite = new THREE.Group(); at(boite, 0, 0, -1.5); scene.add(boite);
+  const tole = mat(0x9a9e98, { roughness: 0.5, metalness: 0.3 });
+  boite.add(at(box(1.0, 1.4, 0.03, tole), 0, 0.7, -0.21));
+  for (const s of [-1, 1]) boite.add(at(box(0.03, 1.4, 0.45, tole), s * 0.485, 0.7, 0));
+  for (const y of [0.015, 1.385]) boite.add(at(box(1.0, 0.03, 0.45, tole), 0, y, 0));
+  const portes = [-1, 1].map((s) => { const piv = at(new THREE.Group(), s * 0.5, 0.7, 0.23); piv.add(at(rbox(0.5, 1.36, 0.03, 0.01, 0xa4a8a2, { roughness: 0.5, metalness: 0.3 }), -s * 0.25, 0, 0)); boite.add(piv); return { piv, s }; });
+  const plaque = panneauTexte('⚡ FIBRE', 0.4, 0.12, '#ffd020', '#111'); at(plaque, 0.25, 1.2, 0.02); portes[1].piv.add(plaque);
+  boite.add(at(box(0.92, 1.3, 0.02, 0x2a2a2a), 0, 0.7, -0.19));
+  cables(boite, 70, V(0, 0.7, 0.12), V(0.8, 1.1, 0.15));
+  const bleuPts = [V(0, 0.75, 0.12), V(0.1, 0.7, 0.3), V(0.3, 0.85, 0.5), V(0.5, 1.0, 0.7)];
+  let bleu = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(bleuPts), 30, 0.022, 8), mat(0x1e5aff, { roughness: 0.3, emissive: 0x0a2aaa, emissiveIntensity: 0.4 }));
+  boite.add(bleu); bleu.visible = mode !== 'arrive';
+  const h = heros('licorne'); scene.add(h.g);
+  const etincelles = particules(boite, 30, 0xffe060, 0.012, { emissif: 0xffc020 });
+  etincelles.forEach((e) => (e.visible = false));
+  let pubs = [];
+  if (jour) {
+    for (let i = 0; i < 5; i++) {
+      const ph = personnage({ haut: [0x333333, 0x5a5a8a, 0x8a3a3a, 0x3a6a4a, 0x444444][i], bas: 0x222222, peau: PEAUX[(i + 1) % 5], cheveux: [0x222222, 0x8a6a3a, 0x111111, 0xcccccc, 0x5a3a20][i] });
+      const ang = -0.9 + i * 0.45; at(ph.g, Math.sin(ang) * 3.2, 0, -1.2 + Math.cos(ang) * 3.2); ph.g.rotation.y = ang + Math.PI;
+      const cam = new THREE.Group(); cam.add(rbox(0.22, 0.16, 0.14, 0.02, 0x111111)); cam.add(at(rot(cyl(0.05, 0.05, 0.12, 0x222222), Math.PI / 2, 0, 0), 0, 0, 0.12));
+      at(cam, 0, 0.75, 0.25); ph.torse.add(cam);
+      const f = new THREE.PointLight(0xffffff, 0, 6); f.position.set(0, 0.85, 0.4); ph.torse.add(f);
+      scene.add(ph.g); pubs.push({ ph, f, i });
+    }
+    const direct = panneauTexte('● EN DIRECT', 1.4, 0.32, '#e02020', '#ffffff'); at(direct, -1.6, 2.6, -1.9); scene.add(direct);
+  }
+  return (t) => {
+    vivant(h, t, 3);
+    const k = t / D;
+    if (mode === 'arrive') {
+      const hx = -2.6 + k * 1.9; h.g.position.set(hx, 0, -0.5); h.g.rotation.y = Math.PI / 2; marche(h, t, 6, 0.45);
+      camera.position.set(hx + 0.7, 1.6, 4.4); camera.lookAt(hx + 0.6, 1.0, -0.8);
+    } else {
+      const ouv = mode === 'ouvre' ? Math.min(1, t / 0.5) : 1;
+      portes.forEach(({ piv, s }) => (piv.rotation.y = s * ouv * 1.9));
+      h.g.position.set(0.95, 0, -0.75); h.g.rotation.y = -0.9;
+      if (mode === 'ouvre') {
+        expression(h, t > 0.5 ? 'horreur' : 'neutre');
+        camera.position.set(0.15, 1.25, 1.2 - t * 0.12); camera.lookAt(0, 0.85, -1.5);
+      } else if (mode === 'tire') {
+        expression(h, 'blase');
+        const tire = Math.min(1, Math.max(0, (t - 0.3) / 0.6));
+        orienter(h.armR, V(-0.6, -0.2, 0.6 - tire * 0.9)); orienter(h.armR.userData.coude, V(-0.4, 0, 0.5 - tire), h.armR);
+        orienter(h.armL, V(-0.7, -0.3, 0.6 - tire * 0.7));
+        h.torse.rotation.x = -tire * 0.2; h.g.position.x = 0.95 + tire * 0.25;
+        if (tire > 0.95) {
+          etincelles.forEach((e, i) => { e.visible = true; const d = (t - 0.9 + i * 0.01) % 0.6; e.position.set((rnd(i) - 0.5) * d * 2, 0.8 + d * 1.2 - d * d * 3, 0.2 + rnd(i + 1) * d); });
+          lamp.on(Math.floor(t * 20) % 3 !== 0);
+        }
+        camera.position.set(-0.3, 1.55, 2.5); camera.lookAt(0.6, 1.0, -1.0);
+      } else if (mode === 'direct') {
+        expression(h, 'blase');
+        const r = Math.min(1, t / 0.8);
+        orienter(h.armR, V(-0.7, -0.2, 0.3 + r * 0.3)); orienter(h.armR.userData.coude, V(-0.6, 0, 0.6), h.armR);
+        pubs.forEach(({ ph, f, i }) => { vivant(ph, t, 30 + i); f.intensity = rnd(Math.floor(t * 7) + i * 13) > 0.7 ? 25 : 0; });
+        if (t > 0.8) etincelles.forEach((e, i) => { e.visible = t < 1.4; const d = (t - 0.8 + i * 0.01) % 0.6; e.position.set((rnd(i) - 0.5) * d * 2, 0.8 + d * 1.2 - d * d * 3, 0.2 + rnd(i + 1) * d); });
+        camera.position.set(2.3, 1.7, 1.8 - k * 0.3); camera.lookAt(0.35, 1.0, -1.1);
+      }
+    }
+  };
+};
+
+// ---------- rue du kebab ----------  modes : eteint | poursuite | date | gerant | regard
+decors.kebab = (o = {}) => {
+  const mode = o.mode ?? 'eteint', D = o.duree ?? 3, jour = mode === 'date' || mode === 'gerant' || mode === 'regard';
+  base(jour ? 0x9cc8ec : 0x070b1a, jour ? { env: 0.65, cle: 2.2, hemi: 0.3, flou: mode !== 'date' ? { focus: 1.6, ouverture: 0.002 } : null } : { env: 0.12, cle: 0.7, couleurCle: 0x8090ff, hemi: 0.06, contre: 0.5, brouillard: [8, 30] });
+  rueNocturne({ jour });
+  // façade du kebab
+  scene.add(at(box(3.0, 3.0, 0.3, 0xb83a2a), 0, 1.5, -1.9));
+  const vitrine = at(box(1.9, 1.6, 0.05, 0xffd9a0, { emissive: 0xffb860, emissiveIntensity: jour ? 0.3 : 1.2 }), -0.3, 1.1, -1.74); scene.add(vitrine);
+  const enseigne = ecranCanvas(2.8, 0.56, 512);
+  const dessinEnseigne = (on) => { const g = enseigne.g; g.fillStyle = on ? '#1a0505' : '#111'; g.fillRect(0, 0, enseigne.W, enseigne.H);
+    g.font = POLICE(900, 62); g.textAlign = 'center'; g.fillStyle = on ? '#ffe14a' : '#3a3520'; if (on) { g.shadowColor = '#ff8a00'; g.shadowBlur = 25; }
+    g.fillText('KEBAB 🌯 MOMO', enseigne.W / 2, 75); g.shadowBlur = 0; enseigne.tex.needsUpdate = true; };
+  dessinEnseigne(true); at(enseigne.mesh, 0, 2.55, -1.73); scene.add(enseigne.mesh);
+  const lumKebab = new THREE.PointLight(0xffb860, jour ? 0 : 10, 6); lumKebab.position.set(0, 1.5, -0.8); scene.add(lumKebab);
+  const brocheVitrine = broche(); at(brocheVitrine, 0.6, 1.1, -1.82); scene.add(brocheVitrine);
+  const lamps = [lampadaire(-1.9, 0.6, !jour), lampadaire(2.0, 0.6, !jour)];
+  const feu = feuRouge(-1.1, 1.8);
+  const m = gerant(); const br = broche(); scene.add(m.g);
+  const h = heros('licorne'); scene.add(h.g);
+  let c = null;
+  if (jour) {
+    c = camille(); scene.add(c.g);
+    scene.add(at(rbox(1.0, 0.05, 0.7, 0.02, 0xeeeeee), 0, 0.75, 0.3));
+    scene.add(at(cyl(0.04, 0.04, 0.75, 0x888888), 0, 0.375, 0.3));
+    for (const x of [-0.25, 0.25]) { const w = rot(sc(cyl(0.05, 0.06, 0.2, 0xf0d9a0), 1, 1, 0.7), 0, 0, Math.PI / 2.5); at(w, x, 0.82, 0.3); scene.add(w); }
+    for (const x of [-0.75, 0.75]) { scene.add(at(cyl(0.2, 0.2, 0.05, 0xd03a2a), x, 0.5, 0.3)); scene.add(at(cyl(0.03, 0.03, 0.5, 0x888888), x, 0.25, 0.3)); }
+    asseoir(h, true); h.g.position.set(-0.75, -0.42, 0.3); h.g.rotation.y = Math.PI / 2;
+    asseoir(c, true); c.g.position.set(0.75, -0.42, 0.3); c.g.rotation.y = -Math.PI / 2;
+    m.g.position.set(0.0, 0, -0.9); m.torse.add(at(rot(br, 0, 0, 0.2), 0.42, 0.25, 0.25));
+    c.joues.forEach((j) => (j.material.opacity = 0.7));
+    expression(c, 'content');
+  } else {
+    m.torse.add(at(rot(br, -0.4, 0, -0.5), 0.42, 0.35, 0.3));
+  }
+  const sueur = mode === 'regard' ? larmes(h, 5) : null;
+  if (mode === 'poursuite') { dessinEnseigne(false); vitrine.material = mat(0x332a20); lumKebab.intensity = 0; lamps.forEach((l) => l.on(false)); feu.on(false); }
+  return (t) => {
+    const k = t / D;
+    vivant(h, t, 3); vivant(m, t, 9);
+    brocheVitrine.rotation.y = t * 1.5; br.userData.viande.rotation.y = t * 2;
+    if (mode === 'eteint') {
+      const a = k > 0.22, b = k > 0.45, cK = k > 0.72 && !(k < 0.8 && Math.floor(t * 25) % 2);
+      lamps.forEach((l) => l.on(!a)); feu.on(!b);
+      const on = !(k > 0.72) || (k < 0.8 && Math.floor(t * 25) % 2 === 0);
+      if (enseigne.userData !== on) { dessinEnseigne(on); enseigne.userData = on; }
+      vitrine.material = mat(0xffd9a0, { emissive: 0xffb860, emissiveIntensity: on ? 1.2 : 0 }); lumKebab.intensity = on ? 10 : 0;
+      h.g.position.set(0.9, 0, 1.4); h.g.rotation.y = -0.3; expression(h, k > 0.72 ? 'horreur' : 'neutre');
+      m.g.visible = false;
+      camera.position.set(0.3, 2.2, 10.5 - k * 0.8); camera.lookAt(0, 2.0, -1.0);
+    } else if (mode === 'poursuite') {
+      h.g.position.set(-1 - t * 3.2, 0, 1.2); h.g.rotation.y = -Math.PI / 2; marche(h, t, 14, 0.9); expression(h, 'cri');
+      orienter(h.armL, V(-0.4, 0.8, 0.2)); orienter(h.armR, V(0.4, 0.8, 0.2));
+      m.g.position.set(0.4 - t * 3.2, 0, 1.4); m.g.rotation.y = -Math.PI / 2; marche(m, t + 0.3, 12, 0.7); expression(m, 'cri');
+      orienter(m.armR, V(0.3, 0.6, 0.6));
+      camera.position.set(-0.3 - t * 3.2, 1.5, 7.2); camera.lookAt(-0.3 - t * 3.2, 1.0, 1.2);
+    } else if (mode === 'date') {
+      vivant(c, t, 4, true);
+      expression(h, 'blase'); expression(m, 'horreur');
+      m.sourcils.forEach((s) => { s.rotation.z = Math.PI / 2 - s.userData.cote * 0.12 - s.userData.cote * 0.45; });
+      camera.position.set(0, 1.55, 5.6 - k * 0.4); camera.lookAt(0, 1.15, -0.2);
+    } else if (mode === 'gerant') {
+      expression(m, 'horreur'); m.bouche.userData.forme = [1.6, 1.0];
+      m.sourcils.forEach((s) => { s.position.y = 0.085; s.rotation.z = Math.PI / 2 - s.userData.cote * 0.12 - s.userData.cote * 0.5; });
+      m.yeux.forEach((y) => (y.userData.ouverture = 0.45));
+      camera.position.set(0.2, 2.0, 0.6 - k * 0.15); camera.lookAt(0, 1.92, -0.9);
+      if (bokeh) bokeh.uniforms.focus.value = 1.45;
+    } else if (mode === 'regard') {
+      h.g.rotation.y = 0.4; expression(h, 'horreur'); h.bouche.userData.forme = [1.4, 1.0];
+      sueur(t, false);
+      camera.position.set(-0.35, 1.5, 1.45); camera.lookAt(-0.75, 1.45, 0.3);
+      if (bokeh) bokeh.uniforms.focus.value = 1.2;
+    }
+  };
+};
+
+// ---------- la France vue du ciel ----------  modes : eteint | rallume
+const FRANCE = [[2.5, 51.1], [1.6, 50.9], [1.5, 50.2], [0.2, 49.7], [-1.1, 49.4], [-1.3, 49.7], [-1.9, 49.7], [-1.6, 48.7], [-3.0, 48.8], [-4.7, 48.5], [-4.3, 47.8], [-2.8, 47.4], [-2.1, 47.1], [-1.2, 46.2], [-1.2, 44.6], [-1.5, 43.5], [-1.7, 43.3], [-0.5, 42.8], [1.5, 42.4], [3.2, 42.4], [3.1, 43.1], [4.0, 43.5], [5.0, 43.3], [6.0, 43.1], [7.5, 43.8], [7.0, 44.3], [6.9, 45.4], [7.0, 45.9], [6.1, 46.2], [6.6, 46.5], [7.0, 47.4], [7.6, 47.6], [8.2, 48.9], [6.4, 49.5], [5.0, 49.8], [4.8, 50.1], [4.2, 50.0], [2.6, 51.0]];
+const CORSE = [[9.4, 43.0], [9.6, 42.2], [9.3, 41.4], [8.6, 41.8], [8.7, 42.6]];
+const VILLES = [[2.35, 48.85, 3], [4.85, 45.76, 2], [5.37, 43.3, 2], [1.44, 43.6, 1.6], [3.06, 50.63, 1.6], [-0.58, 44.84, 1.6], [-1.55, 47.2, 1.5], [7.26, 43.7, 1.4], [7.75, 48.58, 1.4], [-1.68, 48.11, 1.3], [3.88, 43.61, 1.3], [0.69, 47.39, 1], [5.04, 47.32, 1], [6.18, 48.69, 1], [1.09, 49.44, 1.1], [-4.49, 48.39, 1], [2.3, 49.9, 0.9], [4.03, 49.26, 1], [0.34, 46.58, 0.9], [3.08, 45.78, 1.1]];
+decors.france = (o = {}) => {
+  const mode = o.mode ?? 'eteint', D = o.duree ?? 3;
+  base(0x02030a, { env: 0.05, cle: 0.2, hemi: 0.05, contre: 0.2 });
+  const etoiles = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: 1500 }, (_, i) => (rnd(i) - 0.5) * (i % 3 === 2 ? 10 : 30) - (i % 3 === 2 ? 15 : 0)), 3)), new THREE.PointsMaterial({ color: 0xffffff, size: 0.04 }));
+  scene.add(etoiles);
+  const carte = ecranCanvas(4, 4, 1024); carte.mesh.rotation.x = -Math.PI / 2; scene.add(carte.mesh);
+  const g = carte.g, W = carte.W;
+  const proj = ([lon, lat]) => [W * 0.5 + (lon - 2.5) * Math.cos(46.5 * Math.PI / 180) * W / 15, W * 0.5 - (lat - 46.6) * W / 15];
+  const dedans = (x, y, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) c = !c; } return c; };
+  const PF = FRANCE.map(proj), PC = CORSE.map(proj), paris = proj([2.35, 48.85]);
+  const points = [];
+  for (let i = 0; points.length < 900 && i < 20000; i++) {
+    const x = rnd(i * 2) * W, y = rnd(i * 2 + 1) * W;
+    if (dedans(x, y, PF) || dedans(x, y, PC)) points.push([x, y, 0.6 + rnd(i * 5) * 1.2]);
+  }
+  for (const [lon, lat, s] of VILLES) { const [x, y] = proj([lon, lat]); for (let i = 0; i < 25 * s; i++) points.push([x + (rnd(i + lon * 99) - 0.5) * 30 * s, y + (rnd(i + lat * 77) - 0.5) * 30 * s, 1 + rnd(i) * 1.6]); }
+  const dmax = W * 0.5;
+  return (t) => {
+    const k = t / D;
+    g.fillStyle = '#02030a'; g.fillRect(0, 0, W, W);
+    const mer = g.createRadialGradient(W / 2, W / 2, 50, W / 2, W / 2, W * 0.7); mer.addColorStop(0, '#0a1430'); mer.addColorStop(1, '#02030a');
+    g.fillStyle = mer; g.fillRect(0, 0, W, W);
+    for (const P of [PF, PC]) { g.beginPath(); P.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fillStyle = '#141a2a'; g.fill(); g.strokeStyle = 'rgba(120,150,220,0.5)'; g.lineWidth = 2; g.stroke(); }
+    const front = mode === 'eteint' ? (k - 0.15) * 1.4 * dmax : (k - 0.05) * 1.6 * dmax;
+    g.globalCompositeOperation = 'lighter';
+    for (const [x, y, s] of points) {
+      const d = Math.hypot(x - paris[0], y - paris[1]);
+      const on = mode === 'eteint' ? d > front : d < front;
+      if (!on) continue;
+      const tw = 0.7 + 0.3 * Math.sin(t * 6 + x);
+      const r = s * 1.7;
+      const gr = g.createRadialGradient(x, y, 0, x, y, r * 2.5); gr.addColorStop(0, `rgba(255,220,140,${0.9 * tw})`); gr.addColorStop(1, 'rgba(255,160,60,0)');
+      g.fillStyle = gr; g.fillRect(x - r * 2.5, y - r * 2.5, r * 5, r * 5);
+      if (mode === 'rallume' && d > front - 40) { g.fillStyle = 'rgba(160,200,255,0.9)'; g.fillRect(x - 2, y - 4, 4, 8); }
+    }
+    g.globalCompositeOperation = 'source-over';
+    carte.tex.needsUpdate = true;
+    camera.position.set(0.05, 7.2 - k * 0.6, 0.9); camera.lookAt(0.05, 0, 0.05);
+  };
+};
+
+// ---------- parc : les ados touchent l'herbe ----------
+decors.parc = (o = {}) => {
+  const D = o.duree ?? 4;
+  base(0x8fd0ff, { env: 0.7, cle: 2.4, hemi: 0.35, brouillard: [15, 40] });
+  const herbe = texture((g, s) => { g.fillStyle = '#4f9a3a'; g.fillRect(0, 0, s, s); for (let i = 0; i < 3000; i++) { g.fillStyle = `hsl(${95 + rnd(i) * 20},50%,${30 + rnd(i + 9) * 18}%)`; g.fillRect(rnd(i * 3) * s, rnd(i * 7) * s, 2, 5); } }, 512, [10, 10]);
+  const sol = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ map: herbe, roughness: 1 })); sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true; scene.add(sol);
+  for (let i = 0; i < 9; i++) {
+    const x = (rnd(i) - 0.5) * 18, z = -4 - rnd(i + 4) * 10;
+    scene.add(at(cyl(0.15, 0.2, 2.2, 0x6a4a2a), x, 1.1, z));
+    for (let j = 0; j < 4; j++) scene.add(at(sphere(0.9 + rnd(i * 4 + j) * 0.4, 0x3f8a3a, { roughness: 0.9 }), x + (rnd(j + i) - 0.5) * 1.2, 2.6 + rnd(j * 3 + i) * 0.8, z + (rnd(j * 7) - 0.5) * 1.0));
+  }
+  scene.add(at(rbox(1.8, 0.08, 0.5, 0.02, 0x8a5a3a), 3, 0.5, -2.5));
+  const ados = [];
+  const tenues = [[0x111111, 0x2b3550, 0x1a1a1a], [0xff6b8a, 0x3a3a3a, 0x5a3420], [0x5ab0ff, 0xd0c090, 0xe0b060], [0xf0f0f0, 0x222222, 0x222222], [0xa040ff, 0x2b3550, 0x8a3a1a]];
+  tenues.forEach(([haut, bas, cheveux], i) => {
+    const a = personnage({ haut, bas, cheveux, peau: PEAUX[(i * 2) % 5], coiffure: i === 1 ? 'long' : i === 3 ? 'banane' : 'court', corpulence: 0.9 + rnd(i) * 0.15 });
+    scene.add(a.g); ados.push(a);
+  });
+  const pos = [[-1.4, 0.6, 0.5], [0.2, 0.2, -0.3], [1.5, 0.8, -0.6], [-0.4, -0.8, 0.2], [2.4, -0.6, -1.2]];
+  return (t) => {
+    const k = t / D;
+    ados.forEach((a, i) => {
+      const [x, z, r] = pos[i]; a.g.position.set(x, 0, z); a.g.rotation.set(0, r, 0); vivant(a, t, 40 + i);
+      if (i === 0 || i === 2) { // à genoux, touche l'herbe
+        a.legL.rotation.x = a.legR.rotation.x = 0; a.legL.userData.genou.rotation.x = a.legR.userData.genou.rotation.x = Math.PI / 2;
+        a.g.position.y = -0.44; a.torse.rotation.x = 0.7;
+        orienter(a.armR, V(0.1, -0.6, 0.8)); orienter(a.armR.userData.coude, V(0, -1, 0.4), a.armR);
+        a.armR.userData.coude.rotateZ(Math.sin(t * 3 + i) * 0.2);
+        expression(a, 'horreur'); a.bouche.userData.forme = [1.2, 3];
+      } else if (i === 1) { // allongée, câline l'herbe
+        a.g.rotation.x = Math.PI / 2; a.g.position.y = 0.2; a.g.position.z = z + 0.9;
+        orienter(a.armL, V(-1, 0.1, 0.2)); orienter(a.armR, V(1, 0.1, 0.2)); expression(a, 'ferme');
+      } else if (i === 3) { // cherche du réseau
+        orienter(a.armR, V(0.15, 1, 0.1)); a.armR.userData.coude.quaternion.identity();
+        a.g.rotation.y = r + Math.sin(t * 2) * 0.6; expression(a, 'triste');
+        if (!a.userData) a.userData = 1;
+      } else { // découvre un papillon
+        a.tete.rotation.x = -0.4; expression(a, 'horreur'); a.bouche.userData.forme = [1, 3.5];
+        orienter(a.armL, V(-0.3, 0.3, 0.8));
+      }
+    });
+    camera.position.set(-0.6 + k * 0.8, 2.2, 7.5 - k * 0.6); camera.lookAt(0.4, 0.5, -0.2);
+  };
+};
+
+// ---------- papy et son Minitel ----------
+decors.minitel = (o = {}) => {
+  const D = o.duree ?? 4;
+  base(0x6a5040, { env: 0.4, cle: 1.4, couleurCle: 0xffe0b0, posCle: [2, 4, 3], hemi: 0.2, flou: { focus: 1.8, ouverture: 0.002 } });
+  const papier = new THREE.MeshStandardMaterial({ map: texture((g, s) => { g.fillStyle = '#c9a77a'; g.fillRect(0, 0, s, s); for (let i = 0; i < 40; i++) { const x = rnd(i) * s, y = rnd(i + 3) * s; g.fillStyle = '#a8456a'; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); g.fillStyle = '#5a7a3a'; g.fillRect(x - 2, y + 8, 4, 14); } }, 256, [5, 2]), roughness: 0.9 });
+  scene.add(at(mesh(new THREE.BoxGeometry(10, 5, 0.2), papier), 0, 2.5, -1.4));
+  const sol = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), mat(0x7a2a2a, { roughness: 0.95 })); sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true; scene.add(sol);
+  scene.add(at(rbox(1.3, 0.05, 0.7, 0.02, 0x6a4a2a), 0, 0.75, 0));
+  scene.add(at(box(1.0, 0.01, 0.5, 0xffffff), 0, 0.78, 0));
+  for (const [x, z] of [[-0.55, -0.25], [0.55, -0.25], [-0.55, 0.25], [0.55, 0.25]]) scene.add(at(cyl(0.03, 0.03, 0.75, 0x6a4a2a), x, 0.375, z));
+  // le Minitel
+  const mt = new THREE.Group(); at(mt, 0, 0.78, -0.05); scene.add(mt);
+  mt.add(at(rbox(0.42, 0.05, 0.22, 0.02, 0x3a3530), 0, 0.03, 0.18));
+  mt.add(at(rot(rbox(0.42, 0.36, 0.3, 0.04, 0xd8cdb4, { roughness: 0.5 }), -0.15, 0, 0), 0, 0.2, -0.02));
+  const ec = ecranCanvas(0.3, 0.22, 256); at(rot(ec.mesh, -0.15, 0, 0), 0, 0.22, 0.135); mt.add(ec.mesh);
+  const lm = new THREE.PointLight(0xa0ffa0, 1.5, 1.5); lm.position.set(0, 1.1, 0.4); scene.add(lm);
+  // fauteuil + papy
+  scene.add(at(rbox(0.9, 0.5, 0.8, 0.1, 0x5a7a4a, { roughness: 1 }), 0, 0.25, 0.9));
+  scene.add(at(rbox(0.9, 0.9, 0.2, 0.1, 0x5a7a4a, { roughness: 1 }), 0, 0.7, 1.25));
+  const papy = personnage({ haut: 0xf2f2f2, veste: 0x8a6a42, bas: 0x6a6a6a, cheveux: 0xeeeeee, coiffure: 'chauve', peau: PEAUX[0], corpulence: 1.1 });
+  for (const s of [-1, 1]) papy.tete.add(at(sc(sphere(0.08, 0xeeeeee, { roughness: 1 }), 0.6, 0.8, 1), s * 0.18, 0.05, -0.05));
+  lunettes(papy);
+  asseoir(papy, true); papy.g.position.set(0, -0.35, 0.75); papy.g.rotation.y = Math.PI; scene.add(papy.g);
+  // ados jaloux derrière la fenêtre
+  scene.add(at(box(1.2, 1.0, 0.05, 0x9fd0ff, { emissive: 0x6fa0d0, emissiveIntensity: 0.6, transparent: true, opacity: 0.5 }), 1.6, 1.9, -1.28));
+  const jaloux = [0, 1].map((i) => { const a = personnage({ haut: [0x111111, 0xff6b8a][i], cheveux: [0x222222, 0x5a3420][i], peau: PEAUX[i * 2 + 1], coiffure: i ? 'long' : 'court' }); at(a.g, 1.35 + i * 0.5, 0.1, -1.6); scene.add(a.g); expression(a, 'triste'); return a; });
+  return (t) => {
+    const k = t / D;
+    const g = ec.g; g.fillStyle = '#081008'; g.fillRect(0, 0, ec.W, ec.H);
+    g.fillStyle = '#9fff9f'; g.font = '700 22px DejaVu Sans Mono, monospace';
+    const lignes = ['3615 PAPY', '', 'CONNEXION...', k > 0.35 ? '>> CONNECTÉ ✓' : '', k > 0.5 ? 'SEUL EN FRANCE' : ''];
+    lignes.forEach((l, i) => g.fillText(l, 14, 34 + i * 30)); if (Math.floor(t * 3) % 2) g.fillRect(14, 34 + 5 * 30 - 18, 12, 20);
+    ec.tex.needsUpdate = true;
+    vivant(papy, t, 6, k > 0.5);
+    if (k < 0.45) {
+      expression(papy, 'neutre');
+      orienter(papy.armL, V(-0.1, -0.5, 0.8)); orienter(papy.armR, V(0.1, -0.5, 0.8));
+      orienter(papy.armL.userData.coude, V(0.1, 0, 1), papy.armL); orienter(papy.armR.userData.coude, V(-0.1, 0, 1), papy.armR);
+      papy.armR.userData.coude.rotateX(Math.sin(t * 20) * 0.1); papy.armL.userData.coude.rotateX(Math.cos(t * 18) * 0.1);
+    } else {
+      expression(papy, 'content');
+      const s = Math.sin(t * 8) * 0.2;
+      orienter(papy.armL, V(-0.4, 1, 0.1 + s)); orienter(papy.armR, V(0.4, 1, 0.1 - s));
+      papy.armL.userData.coude.quaternion.identity(); papy.armR.userData.coude.quaternion.identity();
+    }
+    jaloux.forEach((a, i) => vivant(a, t, 50 + i));
+    camera.position.set(1.45, 1.65, 2.1 - k * 0.2); camera.lookAt(0.0, 1.1, -0.2);
+    if (bokeh) bokeh.uniforms.focus.value = 1.9;
+  };
+};
+
+// ---------- salon vide pendant l'allocution ----------
+decors.salon = (o = {}) => {
+  const D = o.duree ?? 4;
+  base(0x14121a, { env: 0.12, cle: 0.3, hemi: 0.08, contre: 0.3 });
+  scene.add(at(box(10, 5, 0.2, 0x3a3440), 0, 2.5, -1.6));
+  const sol = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.MeshStandardMaterial({ map: texture(texParquet, 512, [4, 4]), roughness: 0.6 })); sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true; scene.add(sol);
+  scene.add(at(rbox(2.0, 0.5, 0.4, 0.03, 0x2a2a2a), 0, 0.25, -1.3));
+  scene.add(at(rbox(1.9, 1.1, 0.08, 0.02, 0x0a0a0a), 0, 1.15, -1.3));
+  const tv = ecranCanvas(1.8, 1.0, 768); at(tv.mesh, 0, 1.15, -1.255); scene.add(tv.mesh);
+  const ltv = new THREE.PointLight(0xa0b8ff, 6, 6); ltv.position.set(0, 1.2, -0.6); scene.add(ltv);
+  // canapé vide + chat
+  scene.add(at(rbox(2.2, 0.45, 0.9, 0.12, 0x6a3a3a, { roughness: 1 }), 0, 0.3, 1.6));
+  scene.add(at(rbox(2.2, 0.75, 0.25, 0.12, 0x6a3a3a, { roughness: 1 }), 0, 0.75, 2.0));
+  const chat = new THREE.Group(); at(chat, 0.5, 0.55, 1.5); scene.add(chat);
+  chat.add(at(sc(sphere(0.15, 0xe08a3a), 0.9, 1.1, 1.2), 0, 0.12, 0));
+  const tc = at(sphere(0.11, 0xe08a3a), 0, 0.32, -0.08); chat.add(tc);
+  for (const s of [-1, 1]) { tc.add(at(rot(cyl(0, 0.04, 0.08, 0xe08a3a, {}, 4), 0, 0, -s * 0.3), s * 0.06, 0.1, 0)); tc.add(at(sc(sphere(0.02, 0x1a8a2a, { emissive: 0x40ff60, emissiveIntensity: 0.6 }), 1, 1.3, 0.5), s * 0.045, 0.02, -0.095)); }
+  const queue = at(rot(capsule(0.025, 0.25, 0xe08a3a), 0.6, 0, 0), 0, 0.1, 0.22); chat.add(queue);
+  chat.rotation.y = Math.PI;
+  return (t) => {
+    const k = t / D, g = tv.g, W = tv.W, H = tv.H;
+    g.fillStyle = '#1a2a5a'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#0055a4'; g.fillRect(560, 60, 50, 230); g.fillStyle = '#fff'; g.fillRect(610, 60, 50, 230); g.fillStyle = '#ef4135'; g.fillRect(660, 60, 50, 230);
+    g.fillStyle = '#5a3a2a'; g.fillRect(150, 300, 470, 130);
+    g.fillStyle = '#1a1f33'; g.beginPath(); g.ellipse(380, 330, 120, 110, 0, Math.PI, 0); g.fill(); g.fillRect(260, 320, 240, 60);
+    g.fillStyle = '#fff'; g.beginPath(); g.moveTo(350, 230); g.lineTo(410, 230); g.lineTo(380, 300); g.fill();
+    g.fillStyle = '#b02020'; g.fillRect(372, 240, 16, 50);
+    g.fillStyle = '#e8b896'; g.beginPath(); g.arc(380, 175, 62, 0, 7); g.fill();
+    g.fillStyle = '#777'; g.beginPath(); g.ellipse(380, 128, 60, 22, 0, Math.PI, 0); g.fill();
+    g.fillStyle = '#222'; g.fillRect(352, 165, 12, 8); g.fillRect(396, 165, 12, 8);
+    g.fillStyle = '#5a1c1c'; const bo = 6 + 10 * Math.abs(Math.sin(t * 11)); g.beginPath(); g.ellipse(380, 205, 18, bo, 0, 0, 7); g.fill();
+    g.fillStyle = '#e02020'; g.fillRect(0, H - 90, W, 50); g.fillStyle = '#fff'; g.font = POLICE(800, 30); g.fillText('ALLOCUTION D’URGENCE • INTERNET COUPÉ DANS TOUTE LA FRANCE', 20 - ((t * 120) % 400), H - 55);
+    g.fillStyle = '#fff'; g.font = POLICE(800, 26); g.fillText('● DIRECT', 20, 40);
+    tv.tex.needsUpdate = true;
+    ltv.intensity = 5 + Math.sin(t * 9) * 1.2;
+    chat.children[1].rotation.z = Math.sin(t * 1.3) * 0.15; queue.rotation.z = Math.sin(t * 2.5) * 0.4;
+    camera.position.set(0.7, 1.45, 3.5 - k * 0.5); camera.lookAt(0, 1.0, -0.6);
+  };
+};
+
+// ---------- labo de la police scientifique ----------  modes : analyse | empreinte | suspect
+function dessinerEmpreinte(g, cx, cy, r, scan) {
+  g.save(); g.strokeStyle = '#7fe6ff'; g.lineWidth = 3;
+  for (let i = 1; i < 18; i++) { g.beginPath(); for (let a = 0; a <= 6.3; a += 0.1) { const rr = i * r / 18 * (1 + 0.08 * Math.sin(a * 3 + i)); const x = cx + Math.cos(a) * rr * 0.75, y = cy + Math.sin(a) * rr; a ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
+  if (scan != null) { g.fillStyle = 'rgba(127,230,255,0.25)'; g.fillRect(cx - r, cy - r + scan * 2 * r - 6, 2 * r, 12); }
+  g.restore();
+}
+decors.labo = (o = {}) => {
+  const mode = o.mode ?? 'analyse', D = o.duree ?? 3;
+  base(0x060a14, { env: 0.15, cle: 0.6, couleurCle: 0x7fa8ff, hemi: 0.1, contre: 1.0, couleurContre: 0x40c0ff, secousse: mode === 'suspect' ? 0.01 : 0 });
+  scene.add(at(box(10, 5, 0.2, 0x1a2230), 0, 2.5, -1.6));
+  const sol = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), mat(0x22262e, { roughness: 0.3, metalness: 0.2 })); sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true; scene.add(sol);
+  scene.add(at(rbox(2.2, 0.06, 0.9, 0.02, 0xeeeeee, { roughness: 0.2 }), 0, 0.9, 0));
+  scene.add(at(box(2.1, 0.88, 0.8, 0x8a929a, { metalness: 0.5, roughness: 0.4 }), 0, 0.44, 0));
+  const bleu = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(-0.6, 0.95, 0.1), V(-0.2, 0.96, -0.05), V(0.2, 0.95, 0.12), V(0.6, 0.96, 0)]), 40, 0.022, 8), mat(0x1e5aff, { roughness: 0.3, emissive: 0x0a2aaa, emissiveIntensity: 0.4 }));
+  scene.add(bleu);
+  scene.add(at(new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.02, 12, 40), mat(0xdddddd, { emissive: 0xffffff, emissiveIntensity: 0.5 })), 0, 1.25, 0.05));
+  const anneau = new THREE.SpotLight(0xffffff, 10, 3, 0.5, 0.5); anneau.position.set(0, 1.4, 0.05); anneau.target.position.set(0, 0.9, 0.05); scene.add(anneau, anneau.target);
+  const moniteur = new THREE.Group(); at(moniteur, 0.9, 1.35, -0.6); moniteur.rotation.y = -0.3; scene.add(moniteur);
+  moniteur.add(rbox(1.0, 0.62, 0.05, 0.02, 0x111111));
+  const ec = ecranCanvas(0.94, 0.56, 640); at(ec.mesh, 0, 0, 0.027); moniteur.add(ec.mesh);
+  const lm = new THREE.PointLight(0x7fe6ff, 3, 3); lm.position.set(0.8, 1.4, -0.2); scene.add(lm);
+  const sci = personnage({ haut: 0xf4f4f4, veste: 0xffffff, bas: 0xdddddd, cheveux: 0x222222, peau: PEAUX[3] });
+  lunettes(sci); at(sci.g, -0.5, 0, -0.75); sci.g.rotation.y = 0.4; scene.add(sci.g);
+  return (t) => {
+    const k = t / D, g = ec.g, W = ec.W, H = ec.H;
+    g.fillStyle = '#04121c'; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(127,230,255,0.15)'; for (let i = 0; i < W; i += 40) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, H); g.stroke(); }
+    g.fillStyle = '#7fe6ff'; g.font = POLICE(800, 26);
+    if (mode === 'analyse') {
+      g.fillText('ANALYSE : CÂBLE BLEU', 30, 50);
+      g.strokeStyle = '#7fe6ff'; g.strokeRect(30, 180, 580, 40); g.fillRect(34, 184, 572 * Math.min(1, k * 1.2), 32);
+      g.fillText(`${Math.min(100, Math.floor(k * 120))} %`, 270, 280);
+      dessinerEmpreinte(g, 520, 110, 50, null);
+    } else if (mode === 'empreinte') {
+      g.fillText('1 EMPREINTE TROUVÉE', 30, 50);
+      dessinerEmpreinte(g, 320, 210, 140, (t * 0.8) % 1);
+      if (k > 0.5) { g.fillStyle = '#ff4a4a'; g.font = POLICE(900, 34); g.fillText('POUCE DROIT', 220, 395); }
+    } else {
+      dessinerEmpreinte(g, 160, 200, 110, null);
+      g.fillStyle = '#e8b48c'; g.beginPath(); g.arc(470, 190, 80, 0, 7); g.fill();
+      g.fillStyle = '#b7792e'; g.beginPath(); g.ellipse(470, 130, 82, 40, 0, Math.PI, 0); g.fill();
+      g.fillStyle = '#f7e6f2'; g.beginPath(); g.moveTo(450, 90); g.lineTo(470, 30); g.lineTo(490, 90); g.fill();
+      g.fillStyle = '#222'; g.fillRect(440, 185, 14, 10); g.fillRect(486, 185, 14, 10); g.fillRect(450, 225, 40, 6);
+      if (Math.floor(t * 4) % 2 === 0) { g.fillStyle = '#ff2a2a'; g.font = POLICE(900, 38); g.fillText('CORRESPONDANCE 100 %', 90, 380); }
+      g.strokeStyle = '#ff2a2a'; g.lineWidth = 6; g.strokeRect(380, 100, 180, 180);
+      lm.color.set(Math.floor(t * 4) % 2 ? 0xff3030 : 0x7fe6ff);
+    }
+    ec.tex.needsUpdate = true;
+    vivant(sci, t, 7);
+    orienter(sci.armR, V(0.4, -0.5, 0.7)); orienter(sci.armR.userData.coude, V(0.3, 0, 1), sci.armR);
+    if (mode === 'analyse') { camera.position.set(0.1, 1.75, 2.6 - k * 0.3); camera.lookAt(0.45, 1.1, -0.3); }
+    else { const d = mode === 'suspect' ? 2.7 - Math.min(1, k * 2.5) * 0.9 : 2.8 - k * 0.3; camera.position.set(0.9 - 0.3 * d, 1.38, -0.6 + 0.95 * d); camera.lookAt(0.9, 1.35, -0.6); }
+  };
+};
+
+// ---------- interrogatoire ----------  modes : question | hacker
+decors.interro = (o = {}) => {
+  const mode = o.mode ?? 'question', D = o.duree ?? 3;
+  base(0x050505, { env: 0.05, cle: 0.15, hemi: 0.03, contre: 0.4, couleurContre: 0x6080a0, secousse: 0 });
+  scene.add(at(box(10, 5, 0.2, 0x2a2a2e), 0, 2.5, -2));
+  scene.add(at(box(2.4, 1.2, 0.05, 0x050608, { roughness: 0.05, metalness: 0.8 }), 0.8, 1.8, -1.88));
+  const sol = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), mat(0x2a2a2a, { roughness: 0.8 })); sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true; scene.add(sol);
+  scene.add(at(rbox(1.4, 0.05, 0.8, 0.01, 0x8a8a8a, { metalness: 0.6, roughness: 0.3 }), 0, 0.75, 0));
+  scene.add(at(cyl(0.004, 0.004, 1.4, 0x111111), 0, 2.8, 0));
+  scene.add(at(cyl(0.06, 0.3, 0.22, 0x222222, { side: THREE.DoubleSide }), 0, 2.0, 0));
+  const lampe = new THREE.SpotLight(0xfff0d0, 16, 5, 0.8, 0.5);
+  const appoint = new THREE.PointLight(0xc0d0ff, 3, 6); appoint.position.set(0.3, 1.9, -0.9); scene.add(appoint); lampe.position.set(0, 1.95, 0); lampe.target.position.set(0, 0.7, 0); lampe.castShadow = true; scene.add(lampe, lampe.target);
+  const h = heros('licorne'); asseoir(h, true); h.g.position.set(0, -0.42, 0.7); h.g.rotation.y = Math.PI; scene.add(h.g);
+  const flic = personnage({ haut: 0xdfe6ee, bas: 0x2a2a3a, cravate: 0x2a2a3a, cheveux: 0x222222, peau: PEAUX[2], corpulence: 1.15 });
+  flic.g.position.set(0.1, 0, -0.75); scene.add(flic.g);
+  const flic2 = personnage({ haut: 0x3a3a3a, veste: 0x5a4a3a, bas: 0x2a2a2a, cheveux: 0x8a8a8a, coiffure: 'chauve', peau: PEAUX[0] });
+  flic2.g.position.set(-1.1, 0, -1.2); flic2.g.rotation.y = 0.5; scene.add(flic2.g);
+  let chapka = null;
+  if (mode === 'hacker') {
+    chapka = new THREE.Group();
+    chapka.add(at(cyl(0.23, 0.24, 0.2, 0x5a3a22, { roughness: 1 }), 0, 0.2, 0));
+    for (const s of [-1, 1]) chapka.add(at(rot(rbox(0.07, 0.2, 0.18, 0.03, 0x5a3a22, { roughness: 1 }), 0, 0, s * 0.15), s * 0.22, 0.02, 0));
+    chapka.add(at(rot(rbox(0.4, 0.08, 0.06, 0.03, 0x6a4a2a, { roughness: 1 }), -0.3, 0, 0), 0, 0.28, 0.2));
+    h.tete.add(chapka); lunettes(h);
+  }
+  const sueur = larmes(h, 4);
+  return (t) => {
+    const k = t / D;
+    vivant(h, t, 3, mode === 'hacker'); vivant(flic, t, 11, mode === 'question'); vivant(flic2, t, 12);
+    orienter(flic2.armL, V(0.6, -0.1, 0.6)); orienter(flic2.armR, V(-0.6, -0.1, 0.6));
+    orienter(flic2.armL.userData.coude, V(1, 0.1, 0), flic2.armL); orienter(flic2.armR.userData.coude, V(-1, 0.1, 0), flic2.armR);
+    if (mode === 'question') {
+      const tape = t > 0.25 && t < 0.45;
+      flic.torse.rotation.x = 0.35;
+      orienter(flic.armR, V(0.2, tape ? -0.4 : 0.2, 0.9)); orienter(flic.armL, V(-0.2, tape ? -0.4 : 0.2, 0.9));
+      orienter(flic.armR.userData.coude, V(0, tape ? -0.6 : 0.4, 1), flic.armR); orienter(flic.armL.userData.coude, V(0, tape ? -0.6 : 0.4, 1), flic.armL);
+      mise.secousse = tape ? 0.05 : 0;
+      expression(flic, 'horreur'); flic.bouche.userData.forme = [1.3, 1];
+      flic.sourcils.forEach((s) => { s.position.y = 0.088; s.rotation.z = Math.PI / 2 - s.userData.cote * 0.12 - s.userData.cote * 0.45; });
+      expression(h, 'horreur'); sueur(t);
+      camera.position.set(1.5, 1.7, 2.9 - k * 0.2); camera.lookAt(0, 1.35, -0.1);
+    } else {
+      const pop = Math.min(1, t / 0.25);
+      chapka.scale.setScalar(pop < 1 ? 0.3 + pop * 0.9 : 1);
+      expression(h, 'content'); expression(flic, 'blase'); flic2.tete.rotation.y = -0.6; flic.tete.rotation.y = -0.4 + Math.sin(t) * 0.1;
+      orienter(h.armR, V(0.3, 0.2, -0.6)); orienter(h.armR.userData.coude, V(0, 1, 0), h.armR);
+      camera.position.set(-0.35, 1.75, -0.95 + k * 0.1); camera.lookAt(0, 1.75, 0.7);
+    }
+  };
+};
+
+// ---------- journal de 20h ----------
+decors.jt = (o = {}) => {
+  const D = o.duree ?? 4;
+  base(0x0a1a3a, { env: 0.5, cle: 1.8, hemi: 0.2, contre: 1.5, couleurContre: 0x60a0ff });
+  scene.add(at(box(10, 5, 0.2, 0x0f2a5a), 0, 2.5, -2.2));
+  for (let i = 0; i < 8; i++) scene.add(at(box(0.08, 5, 0.1, 0x3a7aff, { emissive: 0x3a7aff, emissiveIntensity: 1.5 }), -4 + i * 1.15, 2.5, -2.1));
+  const grand = ecranCanvas(2.4, 1.35, 768); at(grand.mesh, 0.9, 2.0, -2.05); scene.add(grand.mesh);
+  scene.add(at(rbox(2.4, 0.8, 0.8, 0.05, 0xf0f4ff, { roughness: 0.2, metalness: 0.2 }), -0.4, 0.4, 0));
+  const logo = panneauTexte('20H', 0.5, 0.25, '#e02020', '#ffffff'); at(logo, -1.3, 0.55, 0.41); scene.add(logo);
+  const pres = personnage({ haut: 0xffffff, veste: 0x2a2a6a, bas: 0x222222, cheveux: 0xd9b26a, coiffure: 'long', peau: PEAUX[1], corpulence: 0.9 });
+  at(pres.g, -0.4, 0, -0.55); scene.add(pres.g);
+  const bandeau = ecranCanvas(1.6, 0.18, 1024); scene.add(bandeau.mesh);
+  return (t) => {
+    const k = t / D, g = grand.g, W = grand.W, H = grand.H;
+    g.fillStyle = '#122'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#0a2a5a'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#e8b48c'; g.beginPath(); g.arc(230, 230, 110, 0, 7); g.fill();
+    g.fillStyle = '#b7792e'; g.beginPath(); g.ellipse(230, 150, 112, 50, 0, Math.PI, 0); g.fill();
+    g.fillStyle = '#f0c8e0'; g.beginPath(); g.moveTo(205, 110); g.lineTo(230, 20); g.lineTo(255, 110); g.fill();
+    g.fillStyle = '#f7e6f2'; g.fillRect(110, 335, 240, 100);
+    g.fillStyle = '#222'; g.fillRect(190, 220, 18, 12); g.fillRect(252, 220, 18, 12); g.fillRect(205, 275, 50, 8);
+    g.fillStyle = '#fff'; g.font = POLICE(900, 46); g.fillText('HACKER RUSSE ?', 400, 170);
+    g.fillStyle = '#ff3a3a'; g.font = POLICE(900, 40); g.fillText('LA RUSSIE', 400, 260); g.fillText('DÉMENT', 400, 310);
+    if (k > 0.4) { g.save(); g.translate(560, 380); g.rotate(-0.15); g.strokeStyle = '#ff2a2a'; g.lineWidth = 8; g.strokeRect(-150, -40, 300, 80); g.fillStyle = '#ff2a2a'; g.font = POLICE(900, 40); g.fillText('FAKE 🦄', -100, 14); g.restore(); }
+    grand.tex.needsUpdate = true;
+    const b = bandeau.g; b.fillStyle = '#e02020'; b.fillRect(0, 0, bandeau.W, bandeau.H); b.fillStyle = '#fff'; b.font = POLICE(800, 60);
+    b.fillText('ÉDITION SPÉCIALE • MOSCOU : « NOUS N’AVONS JAMAIS EMPLOYÉ DE HACKER EN PYJAMA LICORNE »', 900 - t * 320, 85);
+    bandeau.tex.needsUpdate = true;
+    vivant(pres, t, 13, true); expression(pres, 'neutre');
+    orienter(pres.armR, V(0.2, -0.6, 0.8)); orienter(pres.armL, V(-0.2, -0.6, 0.8));
+    camera.position.set(0.1, 1.6, 4.8 - k * 0.5); camera.lookAt(0.25, 1.5, -1);
+    bandeau.mesh.position.copy(camera.position).add(V(0, -0.75, -1.6).applyQuaternion(camera.quaternion));
+    bandeau.mesh.quaternion.copy(camera.quaternion);
+  };
+};
+
+// ---------- Camille reçoit le like ----------
+decors.camille = (o = {}) => {
+  const D = o.duree ?? 3;
+  base(0xffd6e0, { env: 0.6, cle: 2.0, couleurCle: 0xfff0d0, hemi: 0.3, flou: { focus: 1.6, ouverture: 0.002 } });
+  scene.add(at(box(10, 5, 0.2, 0xf6c8d6), 0, 2.5, -1.6));
+  scene.add(at(box(1.2, 1.0, 0.05, 0xffffff, { emissive: 0xfff6e0, emissiveIntensity: 1.5 }), 1.3, 2.1, -1.48));
+  const sol = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), mat(0xe8d8c8)); sol.rotation.x = -Math.PI / 2; scene.add(sol);
+  scene.add(at(rbox(1.6, 0.4, 2.0, 0.05, 0xffffff), 0, 0.3, 0));
+  scene.add(at(rbox(1.6, 0.2, 1.2, 0.08, 0xffa8c0), 0, 0.55, 0.3));
+  const c = camille(); asseoir(c); c.g.position.set(0, -0.3, -0.5); scene.add(c.g);
+  const tel = new THREE.Group(); tel.add(rbox(0.085, 0.17, 0.012, 0.005, 0xf0f0f0, { metalness: 0.3 }));
+  tel.add(at(box(0.075, 0.155, 0.002, 0xffffff, { emissive: 0xffe0f0, emissiveIntensity: 1.2 }), 0, 0, 0.007));
+  rot(at(tel, 0.05, 0.6, 0.34), -2.0, 0, 0); c.torse.add(tel);
+  const coeurs = []; for (let i = 0; i < 14; i++) { const h = coeur3D(0.05 + rnd(i) * 0.04); scene.add(h); coeurs.push(h); }
+  return (t) => {
+    const k = t / D;
+    vivant(c, t, 21); expression(c, 'content'); c.yeux.forEach((y) => (y.userData.ouverture = 0.7));
+    c.joues.forEach((j) => (j.material.opacity = Math.min(0.85, t * 0.8)));
+    orienter(c.armR, V(0.12, -0.8, 0.55)); orienter(c.armR.userData.coude, V(-0.45, 0.35, 1), c.armR);
+    orienter(c.armL, V(-0.3, -0.2, 0.6)); orienter(c.armL.userData.coude, V(0.5, 1, -0.2), c.armL);
+    c.tete.rotation.z = 0.15 + Math.sin(t * 2) * 0.05; c.tete.rotation.x = 0.2;
+    coeurs.forEach((h, i) => { const ph = (t * 0.4 + i / 14) % 1; h.position.set(Math.sin(i * 2.3 + t) * 0.5, 1.2 + ph * 1.6, -0.4 + Math.cos(i * 1.7) * 0.3); h.rotation.y = t * 2 + i; h.scale.setScalar((0.05 + rnd(i) * 0.04) * Math.sin(ph * Math.PI)); });
+    camera.position.set(0.35, 1.55, 1.4 - k * 0.2); camera.lookAt(0, 1.45, -0.4);
+    if (bokeh) bokeh.uniforms.focus.value = 1.75;
+  };
+};
+
+window.__heros = heros;
 window.decorsDisponibles = Object.keys(decors);
 window.preparer = (nom, options) => {
   if (!decors[nom]) throw new Error(`Décor inconnu : ${nom}. Dispo : ${Object.keys(decors).join(', ')}`);

@@ -40,7 +40,7 @@ if (voix.moteur === 'espeak') {
 }
 for (const p of plans) {
   p.parole = duree(p.wav);
-  p.duree = Math.max(1.8, p.parole + (p.pause ?? 0.45));
+  p.duree = Math.max(1.3, p.parole + (p.pause ?? histoire.pause ?? 0.45));
 }
 
 // 2. Images 3D, rendues dans un navigateur sans écran
