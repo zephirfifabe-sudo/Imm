@@ -38,9 +38,9 @@ Copie `histoires/yaourt.json` et modifie-le. Chaque plan correspond à une phras
 
 | voix | `modele` | `locuteur` | licence |
 |---|---|---|---|
-| Pierre (homme, narrateur) | `fr_FR-upmc-medium` | `1` | CC BY-SA 4.0 |
+| Pierre (homme) | `fr_FR-upmc-medium` | `1` | CC BY-SA 4.0 |
 | Jessica (femme) | `fr_FR-upmc-medium` | `0` | CC BY-SA 4.0 |
-| Tom (homme) | `fr_FR-tom-medium` | `0` | AGPLv3 |
+| **Tom (homme, par défaut)** | `fr_FR-tom-medium` | `0` | AGPLv3 |
 | Siwis (femme) | `fr_FR-siwis-medium` | `0` | CC BY 4.0 |
 
   `vitesse` règle le débit : 1.0 est la vitesse normale, 1.15 est plus rapide. `"moteur": "espeak"` remet l'ancienne voix robotique.

@@ -1,8 +1,8 @@
 {
   "titre": "Le yaourt",
   "voix": {
-    "modele": "fr_FR-upmc-medium",
-    "locuteur": 1,
+    "modele": "fr_FR-tom-medium",
+    "locuteur": 0,
     "vitesse": 1.0
   },
   "plans": [

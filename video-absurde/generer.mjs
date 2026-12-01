@@ -16,7 +16,7 @@ if (!fichier) { console.error('Usage : node generer.mjs histoires/mon-histoire.j
 
 const histoire = JSON.parse(fs.readFileSync(fichier, 'utf8'));
 const nom = path.basename(fichier, '.json');
-const voix = { moteur: 'piper', modele: 'fr_FR-upmc-medium', locuteur: 1, vitesse: 1.0, langue: 'fr', hauteur: 40, ...(histoire.voix || {}) };
+const voix = { moteur: 'piper', modele: 'fr_FR-tom-medium', locuteur: 0, vitesse: 1.0, langue: 'fr', hauteur: 40, ...(histoire.voix || {}) };
 const tmp = path.join(ICI, 'sorties', `tmp_${nom}`);
 const dossierImages = path.join(tmp, 'images');
 fs.rmSync(tmp, { recursive: true, force: true });
