@@ -3,7 +3,7 @@
 Ce générateur transforme une petite histoire écrite dans un fichier texte en vidéo verticale (1080×1920), prête pour Reels et TikTok. Il fabrique :
 - des personnages 3D arrondis en style cartoon, avec des yeux qui clignent, une bouche qui parle et des bras articulés ;
 - un éclairage studio, de l'occlusion ambiante, du flou d'arrière-plan sur les gros plans, du halo lumineux, du vignettage et du grain ;
-- une voix off de synthèse ;
+- une voix off neuronale (voix Piper, qui tourne sans connexion) ;
 - de gros sous-titres blancs qui apparaissent 1 à 3 mots à la fois.
 
 ## Lancer
@@ -11,6 +11,7 @@ Ce générateur transforme une petite histoire écrite dans un fichier texte en 
 ```bash
 cd video-absurde
 npm install
+./installer-voix.sh   # une seule fois : télécharge les voix (environ 200 Mo)
 node generer.mjs histoires/yaourt.json
 # → sorties/yaourt.mp4
 
@@ -33,7 +34,16 @@ Copie `histoires/yaourt.json` et modifie-le. Chaque plan correspond à une phras
 - `texte` : la phrase affichée en sous-titres.
 - `voix_texte` (facultatif) : la même phrase écrite pour que la voix la prononce bien.
 - `pause` (facultatif) : les secondes de silence après la phrase (0,45 par défaut).
-- `voix` (en haut du fichier) : `vitesse` (de 80 à 250) et `hauteur` (de 0 à 99).
+- `voix` (en haut du fichier) :
+
+| voix | `modele` | `locuteur` | licence |
+|---|---|---|---|
+| Pierre (homme, narrateur) | `fr_FR-upmc-medium` | `1` | CC BY-SA 4.0 |
+| Jessica (femme) | `fr_FR-upmc-medium` | `0` | CC BY-SA 4.0 |
+| Tom (homme) | `fr_FR-tom-medium` | `0` | AGPLv3 |
+| Siwis (femme) | `fr_FR-siwis-medium` | `0` | CC BY 4.0 |
+
+  `vitesse` règle le débit : 1.0 est la vitesse normale, 1.15 est plus rapide. `"moteur": "espeak"` remet l'ancienne voix robotique.
 
 ## Décors disponibles
 
@@ -50,5 +60,5 @@ Pour ajouter un décor, écris une nouvelle fonction `decors.mon_decor = (o) => 
 
 ## Améliorer le rendu
 
-- **Une voix plus naturelle** : remplace l'étape `espeak-ng` dans `generer.mjs` par une voix ElevenLabs, ou enregistre ta propre voix.
+- **Une voix encore plus naturelle** : ElevenLabs (payant), ou ta propre voix.
 - **Musique et bruitages** : ajoute-les ensuite dans CapCut.

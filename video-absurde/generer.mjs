@@ -16,7 +16,7 @@ if (!fichier) { console.error('Usage : node generer.mjs histoires/mon-histoire.j
 
 const histoire = JSON.parse(fs.readFileSync(fichier, 'utf8'));
 const nom = path.basename(fichier, '.json');
-const voix = { langue: 'fr', vitesse: 150, hauteur: 40, ...(histoire.voix || {}) };
+const voix = { moteur: 'piper', modele: 'fr_FR-upmc-medium', locuteur: 1, vitesse: 1.0, langue: 'fr', hauteur: 40, ...(histoire.voix || {}) };
 const tmp = path.join(ICI, 'sorties', `tmp_${nom}`);
 const dossierImages = path.join(tmp, 'images');
 fs.rmSync(tmp, { recursive: true, force: true });
@@ -27,12 +27,21 @@ const duree = (f) => parseFloat(run('ffprobe', ['-v', 'error', '-show_entries', 
 
 // 1. Voix off, plan par plan
 console.log('🎙️  Voix off…');
-const plans = histoire.plans.map((p, i) => {
-  const wav = path.join(tmp, `voix_${i}.wav`);
-  run('espeak-ng', ['-v', voix.langue, '-s', String(voix.vitesse), '-p', String(voix.hauteur), '-w', wav, p.voix_texte || p.texte]);
-  const parole = duree(wav);
-  return { ...p, wav, parole, duree: Math.max(1.8, parole + (p.pause ?? 0.45)) };
-});
+const plans = histoire.plans.map((p, i) => ({ ...p, wav: path.join(tmp, `voix_${i}.wav`) }));
+if (voix.moteur === 'espeak') {
+  // ancienne voix robotique (vitesse en mots/minute, ex. 150)
+  for (const p of plans) run('espeak-ng', ['-v', voix.langue, '-s', String(voix.vitesse), '-p', String(voix.hauteur), '-w', p.wav, p.voix_texte || p.texte]);
+} else {
+  // voix neuronale Piper (vitesse : 1.0 = normale, 1.2 = plus rapide)
+  const travail = path.join(tmp, 'voix.json');
+  fs.writeFileSync(travail, JSON.stringify({ modele: voix.modele, locuteur: voix.locuteur, vitesse: voix.vitesse, expressivite: voix.expressivite,
+    phrases: plans.map((p) => ({ texte: p.voix_texte || p.texte, sortie: p.wav })) }));
+  execFileSync('python3', [path.join(ICI, 'voix.py'), travail], { stdio: ['ignore', 'ignore', 'inherit'] });
+}
+for (const p of plans) {
+  p.parole = duree(p.wav);
+  p.duree = Math.max(1.8, p.parole + (p.pause ?? 0.45));
+}
 
 // 2. Images 3D, rendues dans un navigateur sans écran
 console.log('🎬 Rendu 3D…');
@@ -119,6 +128,6 @@ console.log('🎞️  Montage…');
 const sortie = path.join(ICI, 'sorties', `${nom}.mp4`);
 run('ffmpeg', ['-y', '-framerate', String(FPS), '-i', path.join(dossierImages, '%05d.jpg'), '-i', audio,
   '-vf', `scale=1080:1920:flags=lanczos,ass=${fichierAss}`, '-c:v', 'libx264', '-preset', 'medium', '-crf', '20',
-  '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', sortie]);
+  '-pix_fmt', 'yuv420p', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-ar', '44100', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', sortie]);
 if (!process.env.GARDER_TMP) fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`✅ Vidéo prête : ${sortie} (${debut.toFixed(1)} s)`);
