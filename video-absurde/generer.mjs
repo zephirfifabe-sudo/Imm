@@ -7,7 +7,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const require = createRequire(import.meta.url);
-const { chromium } = require('playwright');
+let chromium;
+try { ({ chromium } = require('playwright')); } catch { ({ chromium } = await import('playwright')); }
 
 const FPS = 24;
 const ICI = path.dirname(new URL(import.meta.url).pathname);
@@ -52,7 +53,9 @@ const serveur = http.createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': type }); fs.createReadStream(f).pipe(res);
 }).listen(0);
 const port = serveur.address().port;
-const navigateur = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+// GPU=1 : utilise la vraie carte graphique (beaucoup plus rapide). Sinon : rendu logiciel (serveur sans GPU).
+const argsGL = process.env.GPU ? ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=default'] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+const navigateur = await chromium.launch({ args: argsGL, headless: true });
 const page = await navigateur.newPage({ viewport: { width: 720, height: 1280 } });
 page.on('pageerror', (e) => console.error('Erreur page :', e.message));
 const qualite = process.env.QUALITE || 'haute'; // QUALITE=rapide pour un aperçu 2x plus rapide
