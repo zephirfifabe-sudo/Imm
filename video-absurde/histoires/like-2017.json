@@ -1,0 +1,247 @@
+{
+  "titre": "Le like de 2017",
+  "voix": {
+    "modele": "fr_FR-tom-medium",
+    "locuteur": 0,
+    "vitesse": 1.32
+  },
+  "pause": 0.25,
+  "plans": [
+    {
+      "texte": "Il est 3h du mat'. T'arrives pas à dormir, alors tu stalkes ton crush.",
+      "voix_texte": "Il est trois heures du mat'. T'arrives pas à dormir, alors tu stôkes ton creuche.",
+      "decor": "chambre",
+      "options": {
+        "mode": "stalk"
+      }
+    },
+    {
+      "texte": "Tu descends… tu descends…",
+      "decor": "ecran",
+      "options": {
+        "mode": "scroll"
+      }
+    },
+    {
+      "texte": "Photo de 2017, à Palavas.",
+      "decor": "ecran",
+      "options": {
+        "mode": "photo"
+      }
+    },
+    {
+      "texte": "Ton pouce glisse.",
+      "decor": "ecran",
+      "options": {
+        "mode": "pouce"
+      }
+    },
+    {
+      "texte": "Liké.",
+      "voix_texte": "Liké !",
+      "decor": "ecran",
+      "options": {
+        "mode": "like"
+      },
+      "pause": 0.8
+    },
+    {
+      "texte": "Pas de panique. Si elle a pas internet, elle verra jamais la notif.",
+      "decor": "chambre",
+      "options": {
+        "mode": "horreur"
+      }
+    },
+    {
+      "texte": "Donc t'as jusqu'à son réveil pour couper internet.",
+      "decor": "chambre",
+      "options": {
+        "mode": "determine"
+      }
+    },
+    {
+      "texte": "Tu sors en pyjama licorne.",
+      "decor": "rue_nuit",
+      "options": {
+        "tenue": "licorne"
+      }
+    },
+    {
+      "texte": "Au coin de la rue, le gros boîtier gris de la fibre.",
+      "decor": "boitier",
+      "options": {
+        "mode": "arrive"
+      }
+    },
+    {
+      "texte": "Tu l'ouvres : quatre cents câbles.",
+      "decor": "boitier",
+      "options": {
+        "mode": "ouvre"
+      }
+    },
+    {
+      "texte": "Tu tires sur le bleu.",
+      "decor": "boitier",
+      "options": {
+        "mode": "tire"
+      },
+      "pause": 0.5
+    },
+    {
+      "texte": "La rue s'éteint. Les lampadaires, les feux rouges… et le kebab.",
+      "decor": "kebab",
+      "options": {
+        "mode": "eteint"
+      }
+    },
+    {
+      "texte": "Le gérant sort avec sa broche. Tu cours.",
+      "decor": "kebab",
+      "options": {
+        "mode": "poursuite"
+      }
+    },
+    {
+      "texte": "Sauf que c'était pas le câble de la rue. C'était celui de la France.",
+      "decor": "france",
+      "options": {
+        "mode": "eteint"
+      }
+    },
+    {
+      "texte": "Plus de wifi, plus de 4G, plus de TikTok.",
+      "voix_texte": "Plus de wifi, plus de quatre G, plus de tiktok.",
+      "decor": "ecran",
+      "options": {
+        "mode": "horsligne"
+      }
+    },
+    {
+      "texte": "Sans TikTok, les ados sortent dehors. Ils touchent de l'herbe. Certains pour la première fois.",
+      "voix_texte": "Sans tiktok, les ados sortent dehors. Ils touchent de l'herbe. Certains pour la première fois.",
+      "decor": "parc"
+    },
+    {
+      "texte": "Ton grand-père rebranche son Minitel. Il redevient l'homme le plus connecté du pays.",
+      "decor": "minitel"
+    },
+    {
+      "texte": "Le gouvernement fait une allocution d'urgence. Personne la voit : tout le monde regarde la télé sur internet.",
+      "decor": "salon"
+    },
+    {
+      "texte": "La police scientifique analyse le câble bleu.",
+      "decor": "labo",
+      "options": {
+        "mode": "analyse"
+      }
+    },
+    {
+      "texte": "Une seule empreinte : un pouce.",
+      "decor": "labo",
+      "options": {
+        "mode": "empreinte"
+      }
+    },
+    {
+      "texte": "Ce pouce. Encore lui.",
+      "decor": "labo",
+      "options": {
+        "mode": "suspect"
+      },
+      "pause": 0.6
+    },
+    {
+      "texte": "6h du mat', le RAID défonce ta porte.",
+      "voix_texte": "Six heures du mat', le Raïd défonce ta porte.",
+      "decor": "chambre",
+      "options": {
+        "mode": "raid"
+      }
+    },
+    {
+      "texte": "Interrogatoire : « Pourquoi t'as coupé internet ? »",
+      "voix_texte": "Interrogatoire. Pourquoi t'as coupé internet ?",
+      "decor": "interro",
+      "options": {
+        "mode": "question"
+      }
+    },
+    {
+      "texte": "Impossible de dire la vérité. Alors tu dis que t'es un hacker russe. Ça te paraît moins grave.",
+      "voix_texte": "Impossible de dire la vérité. Alors tu dis que t'es un hackeur russe. Ça te paraît moins grave.",
+      "decor": "interro",
+      "options": {
+        "mode": "hacker"
+      }
+    },
+    {
+      "texte": "Au 20h, la Russie dément. Elle a jamais employé de hacker en pyjama licorne.",
+      "voix_texte": "Au journal de vingt heures, la Russie dément. Elle a jamais employé de hackeur en pyjama licorne.",
+      "decor": "jt"
+    },
+    {
+      "texte": "Ta peine : rebrancher le câble, en direct à la télé.",
+      "decor": "boitier",
+      "options": {
+        "mode": "direct"
+      }
+    },
+    {
+      "texte": "Tu rebranches. 68 millions de téléphones se rallument d'un coup.",
+      "voix_texte": "Tu rebranches. Soixante-huit millions de téléphones se rallument d'un coup.",
+      "decor": "france",
+      "options": {
+        "mode": "rallume"
+      }
+    },
+    {
+      "texte": "Sur le sien, une seule notif : toi, qui aimes sa photo de 2017.",
+      "decor": "ecran",
+      "options": {
+        "mode": "notif",
+        "titre": "Photos",
+        "texte": "lucas_2k5 a aimé ta photo de 2017",
+        "heure": "20:47"
+      }
+    },
+    {
+      "texte": "Elle t'écrit : « C'est toi qui as coupé internet… pour moi ? »",
+      "voix_texte": "Elle t'écrit. C'est toi qui as coupé internet… pour moi ?",
+      "decor": "ecran",
+      "options": {
+        "mode": "message",
+        "texte": "C'est toi qui as coupé internet… pour moi ? 😳"
+      }
+    },
+    {
+      "texte": "Elle croit que c'est une déclaration d'amour.",
+      "decor": "camille"
+    },
+    {
+      "texte": "Félicitations, t'as un date. Au kebab.",
+      "voix_texte": "Félicitations, t'as un deïte. Au kebab.",
+      "decor": "kebab",
+      "options": {
+        "mode": "date"
+      }
+    },
+    {
+      "texte": "Le gérant t'attend avec sa broche.",
+      "decor": "kebab",
+      "options": {
+        "mode": "gerant"
+      },
+      "pause": 0.5
+    },
+    {
+      "texte": "Et toi, t'as déjà liké une vieille photo par erreur ? Raconte en commentaire et abonne-toi.",
+      "decor": "kebab",
+      "options": {
+        "mode": "regard"
+      },
+      "pause": 0.8
+    }
+  ]
+}

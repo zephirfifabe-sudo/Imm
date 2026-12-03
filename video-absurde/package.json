@@ -1,0 +1,13 @@
+{
+  "name": "video-absurde",
+  "version": "1.0.0",
+  "description": "Générateur de petites vidéos absurdes en 3D low-cost, avec voix off et sous-titres",
+  "type": "module",
+  "scripts": {
+    "video": "node generer.mjs"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "three": "^0.169.0"
+  }
+}
