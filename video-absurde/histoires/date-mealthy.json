@@ -149,18 +149,26 @@
       "texte": "Le chef sort de la cuisine. Vous retenez votre souffle.",
       "decor": "mealthy",
       "options": {
-        "mode": "cuisinier",
-        "tablier": true
+        "mode": "cuisinier"
       }
     },
     {
-      "texte": "Il vous regarde tous les deux et il murmure : « Vous prendrez un dessert ? »",
-      "voix_texte": "Il vous regarde tous les deux et il murmure… Vous prendrez un dessert ?",
+      "texte": "Il vous regarde tous les deux et il dit : « Désolé. Mon seul amour, c'est le poke. »",
+      "voix_texte": "Il vous regarde tous les deux et il dit… Désolé. Mon seul amour, c'est le poké.",
       "decor": "mealthy",
       "options": {
-        "mode": "dessert"
+        "mode": "amour"
       },
-      "pause": 0.7
+      "pause": 0.4
+    },
+    {
+      "texte": "Et il embrasse un bowl. Au ralenti.",
+      "voix_texte": "Et il embrasse un bôl. Au ralenti.",
+      "decor": "mealthy",
+      "options": {
+        "mode": "bisou"
+      },
+      "pause": 1.2
     },
     {
       "texte": "Bilan : pas de meuf, pas de chef. Mais tu manges des légumes. Ta daronne a pleuré de joie.",
