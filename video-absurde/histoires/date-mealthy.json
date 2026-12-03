@@ -1,0 +1,154 @@
+{
+  "titre": "Le date chez Mealthy",
+  "voix": {
+    "modele": "fr_FR-tom-medium",
+    "locuteur": 0,
+    "vitesse": 1.32
+  },
+  "pause": 0.25,
+  "plans": [
+    {
+      "texte": "T'as matché avec Jade. Dans sa bio : « healthy uniquement ».",
+      "voix_texte": "T'as matché avec Jade. Dans sa bio : heultie uniquement.",
+      "decor": "appli"
+    },
+    {
+      "texte": "Toi, ton dernier légume, c'était le cornichon d'un burger. En 2019.",
+      "voix_texte": "Toi, ton dernier légume, c'était le cornichon d'un beurgueur. En deux mille dix-neuf.",
+      "decor": "gros_plan",
+      "options": { "regard": true }
+    },
+    {
+      "texte": "Pour l'impressionner, tu l'invites chez Mealthy Poké, à Tamines.",
+      "voix_texte": "Pour l'impressionner, tu l'invites chez Mèlthi Poké, à Tamine.",
+      "decor": "devanture"
+    },
+    {
+      "texte": "Tu fais genre t'es un habitué : « Comme d'hab, chef. » C'est la première fois que tu viens.",
+      "voix_texte": "Tu fais genre t'es un habitué. Comme d'hab, chef ! C'est la première fois que tu viens.",
+      "decor": "mealthy",
+      "options": { "mode": "comptoir" }
+    },
+    {
+      "texte": "Le chef improvise : saumon, avocat, mangue, edamame, sauce sriracha mayo.",
+      "voix_texte": "Le chef improvise : saumon, avocat, mangue, édamamé, sauce sriratcha mayo.",
+      "decor": "mealthy",
+      "options": { "mode": "compose" }
+    },
+    {
+      "texte": "Jade goûte.",
+      "decor": "mealthy",
+      "options": { "mode": "gouter" },
+      "pause": 0.7
+    },
+    {
+      "texte": "Silence. Elle pose ses baguettes. Elle pleure.",
+      "decor": "mealthy",
+      "options": { "mode": "larmes" }
+    },
+    {
+      "texte": "Elle te regarde… puis elle regarde le cuisinier.",
+      "decor": "mealthy",
+      "options": { "mode": "regard" }
+    },
+    {
+      "texte": "« C'est qui, l'artiste ? »",
+      "voix_texte": "C'est qui, l'artiste ?",
+      "decor": "mealthy",
+      "options": { "mode": "question" },
+      "pause": 0.5
+    },
+    {
+      "texte": "Le chef sort au ralenti. Casquette à l'envers. Même les singes en peluche se retournent.",
+      "decor": "mealthy",
+      "options": { "mode": "cuisinier" }
+    },
+    {
+      "texte": "Elle lui demande son numéro. Devant toi. T'avais même pas fini ton edamame.",
+      "voix_texte": "Elle lui demande son numéro. Devant toi. T'avais même pas fini ton édamamé.",
+      "decor": "mealthy",
+      "options": { "mode": "numero" }
+    },
+    {
+      "texte": "Plan A : avoir le même physique que lui. Direction la salle.",
+      "decor": "sport",
+      "options": { "mode": "entre" }
+    },
+    {
+      "texte": "Tu soulèves la barre. La barre gagne.",
+      "decor": "sport",
+      "options": { "mode": "ecrase" },
+      "pause": 0.5
+    },
+    {
+      "texte": "Plan B : devenir chef toi-même. Tu passes derrière le comptoir. Personne t'arrête.",
+      "decor": "mealthy",
+      "options": { "mode": "derriere" }
+    },
+    {
+      "texte": "Tu coupes un avocat. L'avocat gagne aussi.",
+      "decor": "mealthy",
+      "options": { "mode": "avocat" },
+      "pause": 0.5
+    },
+    {
+      "texte": "Ton bowl est tellement raté qu'un client appelle la police.",
+      "voix_texte": "Ton bôl est tellement raté qu'un client appelle la police.",
+      "decor": "mealthy",
+      "options": { "mode": "client" }
+    },
+    {
+      "texte": "La police goûte. Elle appelle l'armée.",
+      "decor": "mealthy",
+      "options": { "mode": "police" }
+    },
+    {
+      "texte": "Au JT : « Bowl toxique à Tamines. La Sambre est évacuée. »",
+      "voix_texte": "Au journal télévisé. Bôl toxique à Tamine. La Sambre est évacuée.",
+      "decor": "jt",
+      "options": {
+        "image": "bowl",
+        "titre": "BOWL TOXIQUE",
+        "lignes": ["TAMINES :", "LA SAMBRE", "ÉVACUÉE"],
+        "tampon": "DANGER ☣️",
+        "bandeau": "ÉDITION SPÉCIALE • TAMINES : UN AMATEUR A COUPÉ UN AVOCAT • L’AVOCAT EST TOUJOURS EN FUITE"
+      }
+    },
+    {
+      "texte": "Le chef revient. Il refait ton bowl en douze secondes. La ville est sauvée.",
+      "voix_texte": "Le chef revient. Il refait ton bôl en douze secondes. La ville est sauvée.",
+      "decor": "mealthy",
+      "options": { "mode": "sauvetage" }
+    },
+    {
+      "texte": "Tout Tamines applaudit. Les singes en peluche pleurent.",
+      "voix_texte": "Tout Tamine applaudit. Les singes en peluche pleurent.",
+      "decor": "mealthy",
+      "options": { "mode": "applaudit" }
+    },
+    {
+      "texte": "Trois mois plus tard, Jade épouse le chef. Entre les murs de plantes.",
+      "decor": "mealthy",
+      "options": { "mode": "mariage" }
+    },
+    {
+      "texte": "Toi, t'es témoin. Et c'est toi qui paies les bowls.",
+      "voix_texte": "Toi, t'es témoin. Et c'est toi qui paies les bôls.",
+      "decor": "mealthy",
+      "options": { "mode": "temoin" }
+    },
+    {
+      "texte": "Tu goûtes enfin le tien… et là, toi aussi, tu regardes le chef autrement.",
+      "decor": "mealthy",
+      "options": { "mode": "twist" },
+      "pause": 0.6
+    },
+    {
+      "texte": "Et toi, ton pire date, c'était où ? Raconte en commentaire et abonne-toi.",
+      "voix_texte": "Et toi, ton pire deïte, c'était où ? Raconte en commentaire et abonne-toi.",
+      "decor": "mealthy",
+      "options": { "mode": "fin" },
+      "pause": 0.8
+    }
+  ]
+}
