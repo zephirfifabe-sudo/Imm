@@ -1619,8 +1619,8 @@ function jade() {
   const p = personnage({ haut: 0x7fd6c2, bas: 0xf4f1ea, cheveux: 0x2a1a12, coiffure: 'long', peau: PEAUX[2], iris: 0x3a2a1a, corpulence: 0.88, chaussures: 0xffffff });
   return joues(p);
 }
-function chef() {
-  const p = personnage({ haut: 0x161616, bas: 0x1a1a1a, cheveux: 0x6a3a1e, peau: PEAUX[0], iris: 0x4a6a8a, corpulence: 1.25, chaussures: 0x111111 });
+function chef(nu = false) {
+  const p = personnage({ haut: nu ? PEAUX[0] : 0x161616, bas: nu ? PEAUX[0] : 0x1a1a1a, cheveux: 0x6a3a1e, peau: PEAUX[0], iris: 0x4a6a8a, corpulence: 1.25, chaussures: 0x111111 });
   const noir = mat(0x111111, { roughness: 0.6 });
   const cq = new THREE.Group();
   cq.add(rot(sc(new THREE.Mesh(new THREE.SphereGeometry(0.214, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.42), noir), 1, 1.1, 1.04), -0.15, 0, 0));
@@ -1631,6 +1631,13 @@ function chef() {
   p.tete.add(at(sphere(0.06, mb), 0, 0.02, -0.24));
   p.bouche.position.set(0, -0.085, 0.24);
   p.bouche.material = mat(0x2a0a0a, { roughness: 0.4 });
+  if (nu) {
+    const tb = mat(0x22b3ad, { roughness: 0.8 });
+    p.torse.add(at(rbox(0.4, 0.42, 0.03, 0.02, tb), 0, 0.36, 0.215));
+    p.g.add(at(rbox(0.48, 0.62, 0.03, 0.02, tb), 0, 0.72, 0.2));
+    const logo = panneauTexte('Mealthy', 0.3, 0.08, '#22b3ad', '#ffffff'); at(logo, 0, 0.42, 0.232); p.torse.add(logo);
+    p.torse.add(at(rot(box(0.02, 0.3, 0.015, tb), 0, 0, 0.5), -0.11, 0.66, 0.15)); p.torse.add(at(rot(box(0.02, 0.3, 0.015, tb), 0, 0, -0.5), 0.11, 0.66, 0.15));
+  }
   p.g.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
   return joues(p);
 }
@@ -1695,7 +1702,7 @@ const texRiz = texture((g, s) => { g.fillStyle = '#f7f5ee'; g.fillRect(0, 0, s, 
 function bowl(o = {}) {
   const g = new THREE.Group();
   const prof = [[0, 0], [0.06, 0], [0.065, 0.006], [0.112, 0.036], [0.132, 0.072], [0.126, 0.074], [0.106, 0.042], [0.06, 0.013], [0, 0.013]].map(([x, y]) => new THREE.Vector2(x, y));
-  g.add(mesh(new THREE.LatheGeometry(prof, 40), o.couleur ?? 0xf4f1ea, { roughness: 0.3, side: THREE.DoubleSide }));
+  g.add(mesh(new THREE.LatheGeometry(prof, 40), o.couleur ?? 0xe6dfd2, { roughness: 0.3, side: THREE.DoubleSide }));
   const rate = !!o.rate;
   const riz = at(mesh(new THREE.CylinderGeometry(0.112, 0.085, 0.04, 32), rate ? mat(0x8a8a6a, { roughness: 1 }) : new THREE.MeshStandardMaterial({ map: texRiz, roughness: 0.9 })), 0, 0.04, 0);
   const secteur = (a0, n, fab, r0 = 0.03, r1 = 0.085) => { const s = new THREE.Group(); for (let i = 0; i < n; i++) { const a = a0 + (rnd(i * 7 + a0 * 10) - 0.5) * 1.2, r = r0 + rnd(i * 3 + a0) * (r1 - r0); const m = fab(i); m.position.set(Math.cos(a) * r, 0.067 + rnd(i) * 0.008, Math.sin(a) * r); m.rotation.y = rnd(i * 5) * 3; s.add(m); } return s; };
@@ -1711,6 +1718,8 @@ function bowl(o = {}) {
 }
 // la salle du resto (murs roses, murs végétaux, singes, tables en bois, comptoir en lattes)
 const TABLE = V(-0.7, 0, 0.6);
+let vitreComptoir = null;
+function grandAngle(f = 55) { if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } }
 function salleMealthy() {
   const sol = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshStandardMaterial({ map: texTerrazzo, roughness: 0.35 })); sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true; scene.add(sol);
   const mur = (m, w, h, d, x, y, z) => { const b = at(box(w, h, d, m), x, y, z); b.castShadow = false; scene.add(b); return b; };
@@ -1726,9 +1735,9 @@ function salleMealthy() {
   // comptoir en lattes + tableau noir
   const lattes = new THREE.MeshStandardMaterial({ map: texLattes, roughness: 0.7 });
   scene.add(at(box(2.7, 1.05, 0.5, lattes), 1.75, 0.525, -2.3));
-  scene.add(at(box(2.8, 0.05, 0.62, 0xf4f4f0, { roughness: 0.25 }), 1.75, 1.075, -2.3));
+  scene.add(at(box(2.8, 0.05, 0.62, 0x9a9a96, { roughness: 0.5 }), 1.75, 1.075, -2.3));
   mur(lattes, 2.9, 3.2, 0.05, 1.75, 1.6, -2.98);
-  const vitre = at(box(2.5, 0.35, 0.01, 0xddeeff, { transparent: true, opacity: 0.25, roughness: 0.05 }), 1.75, 1.3, -2.05); vitre.castShadow = false; scene.add(vitre);
+  const vitre = at(box(2.5, 0.35, 0.01, 0xddeeff, { transparent: true, opacity: 0.25, roughness: 0.05 }), 1.75, 1.3, -2.05); vitre.castShadow = false; scene.add(vitre); vitreComptoir = vitre;
   [0xf7f5ee, 0xff7f50, 0x9fcf5a, 0xffb020, 0x7cc444, 0xb04aa0, 0xffe0a0].forEach((c, i) => { scene.add(at(box(0.3, 0.06, 0.2, 0xcccccc, { metalness: 0.7, roughness: 0.3 }), 0.75 + i * 0.33, 1.11, -2.4)); scene.add(at(box(0.27, 0.03, 0.17, c, { roughness: 0.6 }), 0.75 + i * 0.33, 1.14, -2.4)); });
   const menu = ecranCanvas(1.7, 0.62, 768); at(menu.mesh, 1.75, 2.45, -2.94); scene.add(menu.mesh);
   { const g = menu.g; g.fillStyle = '#141414'; g.fillRect(0, 0, menu.W, menu.H); g.fillStyle = '#7cdc5a'; g.font = POLICE(900, 34); g.fillText('BOWLS SIGNATURE', 30, 50); g.fillStyle = '#eee'; g.font = POLICE(600, 22);
@@ -1745,7 +1754,7 @@ function salleMealthy() {
   for (const z of [-0.6, 1.0]) { const c = at(rot(cyl(0.012, 0.012, 7, 0xb89a6a, { roughness: 1 }, 6), 0, 0, Math.PI / 2 - 0.05), 0, 2.95, z); c.castShadow = false; scene.add(c); }
   const singes = [[-1.9, -0.6], [0.4, -0.6], [-0.9, 1.0], [1.6, 1.0]].map(([x, z], i) => { const s = singe(); at(s.g, x, 2.95 + x * 0.025, z); s.g.rotation.y = rnd(i) * 0.8 - 0.4; scene.add(s.g); return s; });
   // suspensions
-  for (const [x, z] of [[-0.7, 0.6], [1.7, -1.4], [-2.3, -1.4]]) { scene.add(at(cyl(0.005, 0.005, 0.6, 0x111111), x, 3.1, z)); const abat = at(cyl(0.08, 0.2, 0.18, 0x2a2a2a, { metalness: 0.6, roughness: 0.4, side: THREE.DoubleSide }), x, 2.75, z); abat.castShadow = false; scene.add(abat); scene.add(at(sphere(0.06, 0xffffff, { emissive: 0xfff0d0, emissiveIntensity: 4 }), x, 2.66, z)); const l = new THREE.PointLight(0xffe2c0, 5, 5); l.position.set(x, 2.5, z); scene.add(l); }
+  for (const [x, z] of [[-0.7, 0.6], [1.7, -1.4], [-2.3, -1.4]]) { scene.add(at(cyl(0.005, 0.005, 0.6, 0x111111), x, 3.1, z)); const abat = at(cyl(0.08, 0.2, 0.18, 0x2a2a2a, { metalness: 0.6, roughness: 0.4, side: THREE.DoubleSide }), x, 2.75, z); abat.castShadow = false; scene.add(abat); scene.add(at(sphere(0.06, 0xffffff, { emissive: 0xfff0d0, emissiveIntensity: 4 }), x, 2.66, z)); const l = new THREE.PointLight(0xffe2c0, 3, 5); l.position.set(x, 2.5, z); scene.add(l); }
   return { singes };
 }
 function baseSalle(o = {}) { base(0xf4eef0, { env: 0.75, cle: 1.4, posCle: [2, 6, 6], hemi: 0.35, contre: 0.6, ...o }); return salleMealthy(); }
@@ -1786,9 +1795,9 @@ decors.appli = (o = {}) => {
     g.strokeStyle = '#7a2a2a'; g.lineWidth = 6; g.beginPath(); g.arc(270, 420, 30, 0.2, Math.PI - 0.2); g.stroke();
     g.font = POLICE(400, 60); g.fillText('🥑', 400, 220);
     g.restore();
-    g.fillStyle = '#111'; g.font = POLICE(900, 40); g.fillText('Jade, 24', 60, 780);
+    g.fillStyle = '#111'; g.font = POLICE(900, 40); g.fillText('Inès, 24', 60, 780);
     g.fillStyle = '#555'; g.font = POLICE(600, 24); g.fillText('📍 Tamines', 60, 815);
-    g.fillStyle = '#111'; g.font = POLICE(700, 26); g.fillText('« healthy uniquement 🥑 »', 60, 855);
+    g.fillStyle = '#111'; g.font = POLICE(700, 26); g.fillText('« Je cherche un mec healthy 🥑 »', 60, 855);
     if (k > 0.42) {
       const s = Math.min(1, (k - 0.42) * 6);
       g.save(); g.fillStyle = `rgba(255,58,122,${0.85 * s})`; g.fillRect(0, 0, W, H);
@@ -1825,7 +1834,32 @@ decors.devanture = (o = {}) => {
     j.g.position.set(x - 0.8, 0, -0.2); j.g.rotation.y = Math.PI / 2; marche(j, t + 0.4, 6, 0.4);
     expression(h, 'content'); expression(j, 'neutre'); j.tete.rotation.y = -0.4;
     orienter(h.armR, V(0.6, 0.6, 0.3)); orienter(h.armR.userData.coude, V(0.8, 0.5, -0.2), h.armR);
-    camera.position.set(0.3 + k * 0.6, 1.5, 6.4 - k * 0.8); camera.lookAt(-0.3 + k * 0.6, 2.1, -1.5);
+    camera.position.set(x * 0.4 + 0.3, 1.6, 7.6 - k * 0.6); camera.lookAt(x * 0.4, 2.0, -1.5);
+  };
+};
+
+// ---------- jus de céleri ----------
+decors.celeri = (o = {}) => {
+  const D = o.duree ?? 3;
+  base(0xdfe6dc, { env: 0.5, cle: 1.6, posCle: [3, 6, 5], hemi: 0.25, secousse: 0 });
+  const sol = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshStandardMaterial({ map: texture(texCarrelage('#ece6da', '#bfb6a6', 8), 512, [5, 5]), roughness: 0.35 })); sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true; scene.add(sol);
+  scene.add(at(box(14, 5, 0.2, 0xcfe0cf), 0, 2.5, -2.0));
+  scene.add(at(box(2.6, 0.9, 0.6, 0x6e8fa8), 0, 0.45, -1.6)); scene.add(at(box(2.7, 0.05, 0.65, 0xeeeeee), 0, 0.92, -1.6));
+  const mixeur = new THREE.Group(); mixeur.add(at(cyl(0.09, 0.1, 0.12, 0x222222), 0, 0.06, 0)); mixeur.add(at(cyl(0.09, 0.07, 0.28, 0x9adf6a, { transparent: true, opacity: 0.8, roughness: 0.1 }), 0, 0.26, 0)); at(mixeur, -0.7, 0.945, -1.6); scene.add(mixeur);
+  for (let i = 0; i < 4; i++) scene.add(at(rot(cyl(0.015, 0.02, 0.4, 0x8acb4a), 0, 0, Math.PI / 2 + rnd(i) * 0.4), 0.5 + i * 0.05, 0.96, -1.5 + i * 0.04));
+  const h = heros('normal'); scene.add(h.g); h.g.position.set(0, 0, -0.6);
+  const verre = new THREE.Group(); verre.add(cyl(0.035, 0.03, 0.12, 0x7ccb3a, { transparent: true, opacity: 0.9, roughness: 0.1 })); h.armR.userData.main.add(at(verre, 0, -0.06, 0.04));
+  const peauVerte = mat(0x9ad06a, { roughness: 0.55 });
+  return (t) => {
+    const k = t / D; vivant(h, t, 3);
+    if (k < 0.4) { bouchee(h, Math.min(1, t / 0.6)); expression(h, 'ferme'); }
+    else {
+      h.tete.children[0].material = peauVerte; expression(h, 'horreur'); h.yeux.forEach((y) => (y.userData.ouverture = 1.5));
+      orienter(h.armL, V(-0.4, 0.2, 0.8)); orienter(h.armL.userData.coude, V(0.6, 0.8, 0.2), h.armL);
+      orienter(h.armR, V(0.5, -0.6, 0.4)); h.armR.userData.coude.quaternion.identity();
+      mise.secousse = 0.03;
+    }
+    camera.position.set(0.4, 1.7, 1.6 - k * 0.3); camera.lookAt(0, 1.6, -0.6);
   };
 };
 
@@ -1857,7 +1891,7 @@ decors.sport = (o = {}) => {
       orienter(h.armL, V(-0.3, 0.2, 0.6)); orienter(h.armL.userData.coude, V(0, 1, 0), h.armL);
       orienter(h.armR, V(0.3, 0.2, 0.6)); orienter(h.armR.userData.coude, V(0, 1, 0), h.armR);
       expression(costaud, 'neutre');
-      camera.position.set(0.6, 1.6, 3.6 - k * 0.4); camera.lookAt(-0.1, 1.2, 0);
+      camera.position.set(0.9, 1.7, 4.8 - k * 0.4); camera.lookAt(-0.2, 1.3, 0.6);
     } else {
       // allongé sur le banc : la barre descend et l'écrase
       h.g.rotation.set(-Math.PI / 2, 0, 0); h.g.position.set(0, 0.55, 0.95);
@@ -1882,9 +1916,9 @@ decors.sport = (o = {}) => {
 // modes : comptoir | compose | gouter | larmes | regard | question | cuisinier | numero | derriere | avocat | client | police | sauvetage | applaudit | mariage | temoin | twist | fin
 decors.mealthy = (o = {}) => {
   const mode = o.mode ?? 'gouter', D = o.duree ?? 3;
-  const proche = ['gouter', 'larmes', 'twist', 'fin', 'avocat', 'temoin'].includes(mode);
+  const proche = ['gouter', 'larmes', 'twist', 'fin', 'avocat', 'temoin', 'degoute', 'goute_h', 'erreur', 'dessert'].includes(mode);
   const { singes } = baseSalle({ flou: proche ? { focus: 1.4, ouverture: 0.0025 } : null, secousse: mode === 'avocat' ? 0 : 0 });
-  const h = heros('normal'), j = jade(), c = chef();
+  const h = heros('normal'), j = jade(), c = chef(mode === 'dessert' || (mode === 'cuisinier' && o.tablier));
   scene.add(h.g, j.g, c.g);
   const T = TABLE;
   const assisH = () => { asseoir(h, true); h.g.position.set(T.x - 0.9, -0.42, T.z); h.g.rotation.y = Math.PI / 2; };
@@ -1901,7 +1935,7 @@ decors.mealthy = (o = {}) => {
   if (mode === 'comptoir' || mode === 'compose' || mode === 'sauvetage' || mode === 'derriere' || mode === 'avocat') {
     scene.remove(bowlH.g); scene.remove(bowlJ.g);
   }
-  if (mode === 'compose' || mode === 'sauvetage') { const b = bowl(); at(b.g, 1.75, 1.1, -2.2); scene.add(b.g); extra.b = b; }
+  if (mode === 'compose' || mode === 'sauvetage') { if (mode === 'compose') vitreComptoir.visible = false; const b = bowl(); at(b.g, 1.75, 1.1, -2.2); scene.add(b.g); extra.b = b; }
   if (mode === 'derriere') { tablier(h); }
   if (mode === 'avocat') {
     tablier(h);
@@ -1939,13 +1973,17 @@ decors.mealthy = (o = {}) => {
     const ticket = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 1.2), new THREE.MeshStandardMaterial({ map: texture((g, s) => { g.fillStyle = '#fff'; g.fillRect(0, 0, s, s); g.fillStyle = '#333'; g.font = '700 14px monospace'; for (let i = 0; i < 30; i++) g.fillText(`BOWL ........ 13,50`, 6, 16 + i * 17); }, 256, [1, 1]), side: THREE.DoubleSide, roughness: 0.8 }));
     ticket.castShadow = false; extra.ticket = ticket; h.armR.userData.main.add(at(ticket, 0, -0.62, 0.05));
   }
-  if (mode === 'twist' || mode === 'fin') { joues(h); }
+  if (['twist', 'fin', 'boum', 'rivaux', 'serviette', 'coeur', 'dixieme', 'cuisinier', 'dessert', 'bilan'].includes(mode)) { joues(h); }
+  if (['dixieme', 'bilan', 'coeur'].includes(mode)) { extra.pile = []; for (let i = 0; i < 10; i++) { const b = bowl(); b.parts.forEach((p) => (p.visible = false)); b.g.position.set(T.x - 0.3, 0.773 + i * 0.05, T.z - 0.15); b.g.visible = false; scene.add(b.g); extra.pile.push(b.g); } }
+  if (mode === 'serviette') { const sv = box(0.16, 0.003, 0.16, 0xffffff, { roughness: 0.9 }); j.armR.userData.main.add(at(sv, 0, -0.05, 0.06)); const bil = box(0.14, 0.003, 0.07, 0x8ac06a, { roughness: 0.8 }); h.armR.userData.main.add(at(bil, 0, -0.05, 0.06)); }
+  if (mode === 'rivaux') { extra.eclairs = []; for (let i = 0; i < 6; i++) { const e = box(0.02, 0.02, 0.1, 0xfff060, { emissive: 0xffe040, emissiveIntensity: 4 }); e.castShadow = false; scene.add(e); extra.eclairs.push(e); } }
+  if (['boum', 'rivaux', 'coeur'].includes(mode)) { extra.c4 = []; for (let i = 0; i < 8; i++) { const hh = coeur3D(0.04); scene.add(hh); extra.c4.push(hh); } }
 
   return (t) => {
     const k = t / D;
     vivant(h, t, 3); vivant(j, t, 5); vivant(c, t, 9);
     singes.forEach((s, i) => { s.g.rotation.z = Math.sin(t * 1.2 + i) * 0.06; });
-    if (['gouter', 'larmes', 'regard', 'question', 'cuisinier', 'numero', 'twist', 'fin'].includes(mode)) { assisH(); if (mode !== 'question' && mode !== 'numero') assisJ(); }
+    if (['gouter', 'larmes', 'regard', 'question', 'cuisinier', 'numero', 'twist', 'fin', 'degoute', 'goute_h', 'erreur', 'boum', 'rivaux', 'serviette', 'coeur', 'dixieme', 'dessert', 'bilan'].includes(mode)) { assisH(); if (!['question', 'numero', 'bilan'].includes(mode)) assisJ(); }
 
     if (mode === 'comptoir') {
       h.g.position.set(1.4, 0, -1.3); h.g.rotation.y = 0.2 + Math.PI; j.g.position.set(2.2, 0, -1.1); j.g.rotation.y = Math.PI - 0.4;
@@ -1961,7 +1999,7 @@ decors.mealthy = (o = {}) => {
       c.g.position.set(1.75, 0, -2.75); expression(c, 'content');
       orienter(c.armR, V(0.1, -0.2, 1)); orienter(c.armR.userData.coude, V(-0.2, 0.2, 1), c.armR);
       c.armR.userData.coude.rotateX(Math.sin(t * 18) * 0.2);
-      camera.position.set(1.75 + Math.sin(t * 0.4) * 0.1, 1.62, -1.78); camera.lookAt(1.75, 1.13, -2.2);
+      camera.position.set(1.75 + Math.sin(t * 0.4) * 0.05, 1.5, -1.9); camera.lookAt(1.75, 1.12, -2.2);
     } else if (mode === 'gouter') {
       const l = Math.min(1, t / 0.8);
       bouchee(j, l); expression(j, l > 0.9 ? 'ferme' : 'neutre');
@@ -1970,17 +2008,17 @@ decors.mealthy = (o = {}) => {
       if (bokeh) bokeh.uniforms.focus.value = 1.5;
     } else if (mode === 'larmes') {
       orienter(j.armR, V(0.2, -0.6, 0.8)); orienter(j.armR.userData.coude, V(0, -0.3, 1), j.armR);
-      expression(j, 'triste'); j.bouche.userData.forme = [1.1, 1.8]; pleursJ(t, k > 0.4);
+      expression(j, 'triste'); j.bouche.userData.forme = [1.1, 1.8]; pleursJ(t, false);
       j.yeux.forEach((y) => (y.userData.ouverture = 0.9));
       expression(h, 'horreur');
-      camera.position.set(T.x + 0.45, 1.5, T.z + 0.9 - k * 0.15); camera.lookAt(T.x + 0.9, 1.45, T.z);
-      if (bokeh) bokeh.uniforms.focus.value = 0.95;
+      camera.position.set(T.x + 0.0, 1.55, T.z + 0.55); camera.lookAt(T.x + 0.9, 1.45, T.z);
+      if (bokeh) bokeh.uniforms.focus.value = 0.8;
     } else if (mode === 'regard') {
       expression(j, 'neutre');
       if (k < 0.45) { j.tete.rotation.y = 0; } else { tourneTete(j, posChef, 1.4); }
       expression(h, k > 0.45 ? 'horreur' : 'content');
       c.g.position.set(1.75, 0, -2.75); expression(c, 'neutre');
-      camera.position.set(T.x - 0.4, 1.6, T.z + 2.6); camera.lookAt(T.x + 0.6, 1.35, T.z - 0.8);
+      camera.position.set(T.x - 1.55, 1.7, T.z + 0.45); camera.lookAt(T.x + 0.9, 1.4, T.z - 0.3);
     } else if (mode === 'question') {
       j.g.position.set(T.x + 0.9, 0, T.z); regarder(j, V(1.75, 0, -2.75));
       vivant(j, t, 5, k < 0.6); expression(j, 'horreur'); j.bouche.userData.forme = [1.3, 2.5];
@@ -1992,10 +2030,10 @@ decors.mealthy = (o = {}) => {
       c.g.position.set(x, 0, z); c.g.rotation.y = -0.4; marche(c, t * 0.35, 5, 0.4);
       expression(c, 'content'); c.yeux.forEach((y) => (y.userData.ouverture = 0.6));
       j.g.rotation.y = -Math.PI / 2 - 1.6 * Math.min(1, k * 2); expression(j, 'content'); j.joues.forEach((jj) => (jj.material.opacity = Math.min(0.85, k)));
-      tourneTete(h, c.g.position.clone().setY(1.6)); expression(h, 'blase');
+      tourneTete(h, c.g.position.clone().setY(1.6)); expression(h, o.tablier ? 'content' : 'blase'); if (o.tablier) { h.joues.forEach((jj) => (jj.material.opacity = 0.8)); c.yeux.forEach((y) => (y.userData.ouverture = 0.75)); }
       singes.forEach((s, i) => { s.g.rotation.y = s.g.rotation.y * 0.8 + Math.atan2(x - s.g.position.x, z - s.g.position.z) * 0.2 * Math.min(1, k * 3); });
       sparkle(t, V(x, 1.9, z), 0.45);
-      camera.position.set(x - 0.6, 1.0, z + 2.2); camera.lookAt(x, 1.65, z);
+      camera.position.set(x + 0.25, 1.0, z + 2.0); camera.lookAt(x, 1.7, z);
     } else if (mode === 'numero') {
       c.g.position.set(T.x + 1.2, 0, T.z - 0.8); regarder(c, V(T.x + 0.6, 0, T.z)); expression(c, 'content');
       j.g.position.set(T.x + 0.7, 0, T.z - 0.1); regarder(j, c.g.position); expression(j, 'content'); j.joues.forEach((jj) => (jj.material.opacity = 0.85));
@@ -2072,7 +2110,80 @@ decors.mealthy = (o = {}) => {
       extra.coeurs.forEach((hh) => (hh.visible = false));
       camera.position.set(-0.25, 1.6, 0.6); camera.lookAt(-0.6, 1.35, -0.6);
       if (bokeh) bokeh.uniforms.focus.value = 1.25;
-    } else if (mode === 'twist') {
+
+    } else if (mode === 'degoute') {
+      expression(h, 'blase'); h.sourcils.forEach((s) => { s.rotation.z = Math.PI / 2 - s.userData.cote * 0.12 + s.userData.cote * 0.3; });
+      j.g.rotation.y = -Math.PI / 2 - 1.2; expression(j, 'content'); j.joues.forEach((jj) => (jj.material.opacity = 0.85));
+      if (k > 0.5) { tourneTete(h, V(T.x - 0.25, 0.8, T.z), 1.2); h.tete.rotation.x = 0.35; expression(h, 'horreur'); h.bouche.userData.forme = [1, 2]; }
+      sparkle(t, V(T.x - 0.25, 0.9, T.z), 0.18);
+      camera.position.set(T.x + 0.05, 1.65, T.z + 0.6); camera.lookAt(T.x - 0.85, 1.35, T.z);
+      if (bokeh) bokeh.uniforms.focus.value = 0.85;
+    } else if (mode === 'goute_h') {
+      const l = Math.min(1, t / 0.8); bouchee(h, l); expression(h, l > 0.9 ? 'ferme' : 'neutre'); vivant(h, t, 3, l > 0.9);
+      j.g.rotation.y = -Math.PI / 2 - 1.2; expression(j, 'content');
+      camera.position.set(T.x + 0.0, 1.55, T.z + 0.55); camera.lookAt(T.x - 0.9, 1.45, T.z);
+      if (bokeh) bokeh.uniforms.focus.value = 0.8;
+    } else if (mode === 'erreur') {
+      expression(h, 'horreur'); h.yeux.forEach((y) => (y.userData.ouverture = 1.6)); h.bouche.userData.forme = [1, 1.5];
+      mise.secousse = k < 0.5 ? 0.025 : 0;
+      camera.position.set(T.x - 0.05, 1.5, T.z + 0.12 - k * 0.05); camera.lookAt(T.x - 0.9, 1.5, T.z);
+      if (bokeh) bokeh.uniforms.focus.value = 0.85;
+    } else if (mode === 'boum' || mode === 'twist') {
+      j.g.visible = mode === 'boum';
+      if (mode === 'boum') { j.g.rotation.y = -Math.PI / 2 - 1.2; expression(j, 'content'); }
+      c.g.position.set(1.75, 0, -2.75); expression(c, 'content');
+      tourneTete(h, posChef, 1.3); expression(h, 'content'); h.joues.forEach((jj) => (jj.material.opacity = Math.min(0.9, k * 2))); h.yeux.forEach((y) => (y.userData.ouverture = 0.75));
+      const bat = 1 + Math.max(0, Math.sin(t * 9)) * 0.06; h.torse.scale.set(bat, bat, bat);
+      if (extra.c4) extra.c4.forEach((hh, i) => { const ph = (t * 0.6 + i / 8) % 1; hh.position.set(T.x - 0.9 + Math.sin(i * 2 + t) * 0.25, 1.6 + ph * 0.8, T.z + Math.cos(i) * 0.2); hh.scale.setScalar(0.05 * Math.sin(ph * Math.PI)); hh.rotation.y = t * 2 + i; });
+      camera.position.set(T.x - 0.25, 1.55, T.z - 0.5); camera.lookAt(T.x - 0.9, 1.5, T.z);
+      if (bokeh) bokeh.uniforms.focus.value = 0.85;
+    } else if (mode === 'rivaux') {
+      expression(h, 'blase'); expression(j, 'blase');
+      for (const p of [h, j]) p.sourcils.forEach((s) => { s.position.y = 0.085; s.rotation.z = Math.PI / 2 - s.userData.cote * 0.12 - s.userData.cote * 0.5; });
+      h.torse.rotation.x = 0.15; j.torse.rotation.x = 0.15;
+      extra.eclairs.forEach((e, i) => { e.position.set(T.x + (i - 2.5) * 0.12, 1.5 + Math.sin(t * 30 + i * 2) * 0.05, T.z); e.rotation.set(0, Math.PI / 2, Math.sin(t * 40 + i) * 1.2); e.visible = Math.floor(t * 15 + i) % 2 === 0; });
+      extra.c4.forEach((hh) => (hh.visible = false));
+      grandAngle(); camera.position.set(T.x + 0.1, 1.9, T.z + 3.4 - k * 0.3); camera.lookAt(T.x, 1.25, T.z);
+    } else if (mode === 'serviette') {
+      orienter(j.armR, V(0.2, -0.3, 1)); j.armR.userData.coude.quaternion.identity();
+      orienter(h.armR, V(-0.2, -0.3, 1)); h.armR.userData.coude.quaternion.identity();
+      j.g.rotation.y = -Math.PI / 2 - 0.9; h.g.rotation.y = Math.PI / 2 + 0.6;
+      expression(j, 'content'); expression(h, 'content'); j.joues.forEach((jj) => (jj.material.opacity = 0.8));
+      c.g.position.set(0.6, 0, -0.6); c.g.rotation.y = -1.0; expression(c, 'neutre');
+      grandAngle(); camera.position.set(T.x + 0.4, 1.9, T.z + 3.4); camera.lookAt(T.x + 0.4, 1.2, T.z - 0.3);
+    } else if (mode === 'coeur') {
+      orienter(j.armR, V(0.15, 0.8, 0.5)); orienter(j.armL, V(-0.15, 0.8, 0.5)); orienter(j.armR.userData.coude, V(-0.6, 0.6, 0.3), j.armR); orienter(j.armL.userData.coude, V(0.6, 0.6, 0.3), j.armL);
+      j.g.rotation.y = -Math.PI / 2 - 0.9; expression(j, 'content');
+      const n = Math.min(10, 1 + Math.floor(k * 4)); extra.pile.forEach((b, i) => (b.visible = i < n));
+      bouchee(h, Math.abs(Math.sin(t * 6))); expression(h, 'ferme');
+      extra.c4.forEach((hh, i) => { const ph = (t * 0.6 + i / 8) % 1; hh.position.set(T.x + 0.6 + Math.sin(i * 2 + t) * 0.2, 1.7 + ph * 0.8, T.z - 0.3); hh.scale.setScalar(0.05 * Math.sin(ph * Math.PI)); hh.rotation.y = t * 2 + i; });
+      grandAngle(); camera.position.set(T.x + 0.1, 1.9, T.z + 3.4 - k * 0.3); camera.lookAt(T.x, 1.25, T.z);
+    } else if (mode === 'dixieme' || mode === 'bilan') {
+      extra.pile.forEach((b) => (b.visible = true));
+      if (mode === 'dixieme') {
+        h.g.rotation.z = Math.sin(t * 2) * 0.12; expression(h, 'ferme'); h.bouche.userData.forme = [1.6, 1.2]; h.joues.forEach((jj) => (jj.material.opacity = 0.6));
+        j.g.rotation.y = -Math.PI / 2 - 0.9; expression(j, 'blase');
+        sparkle(t, V(T.x - 0.9, 2.0, T.z), 0.3);
+        camera.position.set(T.x + 0.3, 1.75, T.z + 1.3 - k * 0.2); camera.lookAt(T.x - 0.7, 1.3, T.z);
+      } else {
+        j.g.visible = false; c.g.visible = false; expression(h, 'triste'); h.tete.rotation.x = 0.2;
+        h.joues.forEach((jj) => (jj.material.opacity = 0));
+        camera.position.set(T.x + 1.4, 2.4, T.z + 3.2 - k * 0.4); camera.lookAt(T.x - 0.5, 1.0, T.z);
+      }
+    } else if (mode === 'dessert') {
+      c.g.position.set(T.x + 0.2, 0, T.z - 0.9); c.g.rotation.y = 0;
+      expression(c, 'content'); c.yeux[1].userData.ouverture = k > 0.4 && k < 0.7 ? 0.08 : 0.7; c.yeux[0].userData.ouverture = 0.7;
+      c.sourcils.forEach((s) => { s.position.y = 0.11; });
+      vivant(c, t, 9, k > 0.1 && k < 0.6); c.yeux[1].scale.y = c.yeux[1].userData.ouverture;
+      orienter(c.armL, V(-0.3, 0.9, -0.1)); orienter(c.armL.userData.coude, V(0.6, 0.6, -0.4), c.armL);
+      orienter(c.armR, V(0.6, -0.4, 0.3));
+      c.torse.rotation.z = Math.sin(t * 2) * 0.05; c.g.rotation.y = Math.sin(t * 1.5) * 0.15;
+      expression(h, 'horreur'); expression(j, 'horreur'); h.joues.forEach((jj) => (jj.material.opacity = 0.9)); j.joues.forEach((jj) => (jj.material.opacity = 0.9));
+      if (!extra.c5) { extra.c5 = []; for (let i = 0; i < 10; i++) { const hh = coeur3D(0.05); scene.add(hh); extra.c5.push(hh); } }
+      extra.c5.forEach((hh, i) => { const ph = (t * 0.5 + i / 10) % 1; hh.position.set(T.x + 0.2 + Math.sin(i * 2.3 + t) * 0.6, 1.0 + ph * 1.6, T.z - 0.7); hh.scale.setScalar(0.06 * Math.sin(ph * Math.PI)); hh.rotation.y = t * 2 + i; });
+      camera.position.set(T.x + 0.2, 1.75, T.z + 1.3 - k * 0.15); camera.lookAt(T.x + 0.2, 1.6, T.z - 0.9);
+      if (bokeh) bokeh.uniforms.focus.value = 2.1;
+    } else if (mode === 'twist_old') {
       j.g.visible = false;
       const l = Math.min(1, t / 0.6);
       bouchee(h, k < 0.4 ? l : 0.3);
