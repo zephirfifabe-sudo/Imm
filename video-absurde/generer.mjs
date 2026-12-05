@@ -24,6 +24,8 @@ fs.rmSync(tmp, { recursive: true, force: true });
 fs.mkdirSync(dossierImages, { recursive: true });
 
 const run = (cmd, args) => execFileSync(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'] }).toString();
+// découpe en phrases (après . ! ? … en fin de phrase)
+const decouper = (txt) => txt.split(/(?<=[.!?…»])\s+(?=[A-ZÀ-Ý«])/).map((x) => x.trim()).filter(Boolean);
 const duree = (f) => parseFloat(run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]));
 
 // 1. Voix off, plan par plan
@@ -35,12 +37,15 @@ if (voix.moteur === 'espeak') {
 } else {
   // voix neuronale Piper (vitesse : 1.0 = normale, 1.2 = plus rapide)
   const travail = path.join(tmp, 'voix.json');
+  // chaque phrase du plan est dite séparément, avec un petit silence entre deux (pause_phrases)
   fs.writeFileSync(travail, JSON.stringify({ modele: voix.modele, locuteur: voix.locuteur, vitesse: voix.vitesse, expressivite: voix.expressivite,
-    phrases: plans.map((p) => ({ texte: p.voix_texte || p.texte, sortie: p.wav })) }));
+    pause_phrases: histoire.pause_phrases ?? 0,
+    phrases: plans.map((p) => ({ texte: p.voix_texte || p.texte, segments: decouper(p.voix_texte || p.texte), sortie: p.wav })) }));
   execFileSync('python3', [path.join(ICI, 'voix.py'), travail], { stdio: ['ignore', 'ignore', 'inherit'] });
 }
 for (const p of plans) {
   p.parole = duree(p.wav);
+  try { p.reperes = JSON.parse(fs.readFileSync(p.wav + '.json', 'utf8')); } catch { p.reperes = null; }
   p.duree = Math.max(1.3, p.parole + (p.pause ?? histoire.pause ?? 0.45));
 }
 
@@ -90,14 +95,16 @@ run('ffmpeg', ['-y', '-f', 'concat', '-safe', '0', '-i', path.join(tmp, 'liste.t
 // 4. Sous-titres : gros mots blancs, 1 à 3 mots à la fois, avec un petit "pop"
 const ts = (s) => { const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, sec = (s % 60).toFixed(2).padStart(5, '0'); return `${h}:${String(m).padStart(2, '0')}:${sec}`; };
 function morceaux(texte) {
-  const mots = texte.toUpperCase().split(/\s+/).filter(Boolean), out = [];
+  // colle les guillemets et la ponctuation isolée aux mots voisins
+  const brut = texte.toUpperCase().replace(/«\s+/g, '«').replace(/\s+»/g, '»').replace(/\s+([:;!?…])/g, '§$1').split(/\s+/).filter(Boolean);
+  const mots = brut.map((m) => m.replace(/[«»]/g, '')).filter((m) => m.replace(/[^\p{L}\p{N}]/gu, '').length), out = [];
   let cur = [];
   for (const m of mots) {
     if (cur.length && (cur.join(' ').length + m.length > 13 || cur.length >= 3)) { out.push(cur.join(' ')); cur = []; }
     cur.push(m);
   }
   if (cur.length) out.push(cur.join(' '));
-  return out;
+  return out.map((m) => m.replace(/§/g, '\u00A0'));
 }
 let ass = `[Script Info]
 ScriptType: v4.00+
@@ -114,13 +121,19 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 let debut = 0;
 for (const p of plans) {
   const fin = debut + p.images / FPS;
-  const ms = morceaux(p.texte), poids = ms.map((m) => m.length + 3), somme = poids.reduce((a, b) => a + b, 0);
-  let t = debut + 0.05;
-  ms.forEach((m, k) => {
-    const d = (p.parole * poids[k]) / somme;
-    const t2 = k === ms.length - 1 ? fin - 0.02 : t + d;
-    ass += `Dialogue: 0,${ts(t)},${ts(t2)},Gros,,0,0,0,,{\\fscx70\\fscy70\\t(0,90,\\fscx100\\fscy100)}${m}\n`;
-    t = t2;
+  // une phrase de sous-titre par segment de voix quand c'est possible
+  const phrasesTxt = decouper(p.texte);
+  const blocs = p.reperes && p.reperes.length === phrasesTxt.length ? phrasesTxt.map((x, i) => [x, p.reperes[i]]) : [[p.texte, [0, p.parole]]];
+  blocs.forEach(([txt, [a0, a1]], bi) => {
+    const ms = morceaux(txt), poids = ms.map((m) => m.length + 3), somme = poids.reduce((x, y) => x + y, 0);
+    let t = debut + a0 + 0.05;
+    ms.forEach((m, k) => {
+      const d = ((a1 - a0) * poids[k]) / somme;
+      const dernier = k === ms.length - 1;
+      const t2 = dernier ? (bi === blocs.length - 1 ? fin - 0.02 : debut + blocs[bi + 1][1][0]) : t + d;
+      ass += `Dialogue: 0,${ts(t)},${ts(t2)},Gros,,0,0,0,,{\\fscx70\\fscy70\\t(0,90,\\fscx100\\fscy100)}${m}\n`;
+      t = t2;
+    });
   });
   debut = fin;
 }

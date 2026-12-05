@@ -45,9 +45,9 @@ function pancarte(texte, w, h, fond = '#ffffff', encre = '#111111', taille = 0.4
     g.fillStyle = fond; g.fillRect(0, 0, W, H);
     g.fillStyle = encre; g.textAlign = 'center'; g.textBaseline = 'middle';
     const lignes = texte.split('\n'); const fs = Math.round(H * taille / Math.max(1, lignes.length * 0.85));
-    g.font = POLICE(900, fs);
-    lignes.forEach((l, i) => g.fillText(l, W / 2, H / 2 + (i - (lignes.length - 1) / 2) * fs * 1.05 - (sousTexte ? H * 0.1 : 0)));
-    if (sousTexte) { g.font = POLICE(700, Math.round(H * 0.16)); g.fillText(sousTexte, W / 2, H * 0.8); }
+    const ajuste = (txt, poids, taille) => { g.font = POLICE(poids, taille); const w = g.measureText(txt).width; if (w > W * 0.9) g.font = POLICE(poids, Math.floor(taille * W * 0.9 / w)); };
+    lignes.forEach((l, i) => { ajuste(l, 900, fs); g.fillText(l, W / 2, H / 2 + (i - (lignes.length - 1) / 2) * fs * 1.05 - (sousTexte ? H * 0.1 : 0)); });
+    if (sousTexte) { ajuste(sousTexte, 700, Math.round(H * 0.16)); g.fillText(sousTexte, W / 2, H * 0.8); }
   });
   return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, roughness: 0.7 }));
 }
@@ -115,11 +115,15 @@ const ETIQ_POT = {};
 function potPeinture(texte, teinte = '#f4efe2') {
   const g = new THREE.Group();
   const cle = texte + teinte;
-  if (!ETIQ_POT[cle]) ETIQ_POT[cle] = canvasTex(512, 256, (c, W, H) => {
+  if (!ETIQ_POT[cle]) ETIQ_POT[cle] = canvasTex(1024, 256, (c, W, H) => {
     c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); c.fillStyle = teinte; c.fillRect(0, H * 0.55, W, H * 0.45);
     c.strokeStyle = '#ccc'; c.lineWidth = 4; c.strokeRect(0, H * 0.55, W, H * 0.45);
-    c.fillStyle = '#1a3a7a'; c.font = POLICE(900, 46); c.textAlign = 'center'; c.fillText('PEINTURE', W / 2, 60);
-    c.fillStyle = '#111'; c.font = POLICE(900, texte.length > 12 ? 44 : 54); c.fillText(texte.toUpperCase(), W / 2, 125);
+    c.textAlign = 'center';
+    for (const x of [W / 4, 3 * W / 4]) {
+      c.fillStyle = '#1a3a7a'; c.font = POLICE(900, 34); c.fillText('PEINTURE', x, 52);
+      c.fillStyle = '#111'; c.font = POLICE(900, 40); const w = c.measureText(texte.toUpperCase()).width; if (w > W * 0.22) c.font = POLICE(900, Math.floor(40 * W * 0.22 / w));
+      c.fillText(texte.toUpperCase(), x, 112);
+    }
   });
   const corps = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.2, 32, 1, true), new THREE.MeshStandardMaterial({ map: ETIQ_POT[cle], roughness: 0.4, side: THREE.DoubleSide }));
   corps.rotation.y = -Math.PI / 2; corps.castShadow = true; g.add(corps);
@@ -249,7 +253,7 @@ function appart(e = {}) {
   // le musée
   if (e.musee) {
     R.musee = new THREE.Group(); ajout(R.musee);
-    const ban = pancarte('MUSÉE DE LA CUISINE OUVERTE', 5.6, 0.45, '#7a1f2a', '#f6e7c0', 0.6); ban.position.set(0, 2.35, -1.1); R.musee.add(ban);
+    const ban = pancarte('★ MUSÉE ★ MUSÉE ★ MUSÉE ★ MUSÉE ★', 5.6, 0.45, '#7a1f2a', '#f6e7c0', 0.6); ban.position.set(0, 2.35, -1.1); R.musee.add(ban);
     // cordons autour de la baignoire
     const laiton = mat(0xd4a83a, { metalness: 0.9, roughness: 0.3 }), velours = mat(0xb01a2a, { roughness: 0.8 });
     const poteaux = [[-0.7, -1.3], [1.9, -1.3], [1.9, -3.0], [-0.7, -3.0]];
@@ -273,8 +277,8 @@ function appart(e = {}) {
     // guichet
     R.guichet = new THREE.Group(); R.guichet.position.set(-2.4, 0, 2.6); R.musee.add(R.guichet);
     R.guichet.add(at(rbox(1.4, 1.05, 0.5, 0.03, 0x7a1f2a), 0, 0.525, 0));
-    const tarif = pancarte('ENTRÉE 14 €', 1.1, 0.4, '#f6e7c0', '#7a1f2a', 0.55, 'tarif réduit : non'); tarif.position.set(0, 1.55, 0); R.guichet.add(tarif);
-    R.guichet.add(at(cyl(0.015, 0.015, 0.5, 0x222), -0.45, 1.3, 0)); R.guichet.add(at(cyl(0.015, 0.015, 0.5, 0x222), 0.45, 1.3, 0));
+    const tarif = pancarte('ENTRÉE 14 €', 1.1, 0.4, '#f6e7c0', '#7a1f2a', 0.55, 'tarif réduit : non'); tarif.position.set(0, 1.95, 0); R.guichet.add(tarif);
+    R.guichet.add(at(cyl(0.015, 0.015, 0.9, 0x222), -0.45, 1.5, 0)); R.guichet.add(at(cyl(0.015, 0.015, 0.9, 0x222), 0.45, 1.5, 0));
     // boutique de souvenirs
     R.boutique = new THREE.Group(); R.boutique.position.set(2.7, 0, 1.4); R.musee.add(R.boutique);
     R.boutique.add(at(rbox(1.5, 0.95, 0.6, 0.03, 0xf4f1ea), 0, 0.475, 0));
@@ -308,11 +312,11 @@ function bandeauJT(titre, sous) {
     const yb = H * 0.6;
     g.fillStyle = '#e02020'; g.fillRect(0, yb, W, 70); g.fillStyle = '#fff'; g.font = POLICE(900, 40); g.textAlign = 'left'; g.fillText('ÉDITION SPÉCIALE', 24, yb + 50);
     g.fillStyle = 'rgba(255,255,255,0.95)'; g.fillRect(0, yb + 70, W, 150);
-    g.fillStyle = '#111'; g.font = POLICE(900, 40); g.fillText(titre, 24, yb + 125);
+    g.fillStyle = '#111'; g.font = POLICE(900, 40); { const w = g.measureText(titre).width; if (w > W - 48) g.font = POLICE(900, Math.floor(40 * (W - 48) / w)); } g.fillText(titre, 24, yb + 125);
     g.fillStyle = '#444'; g.font = POLICE(700, 30); g.fillText(sous, 24 + ((-t * 120) % 900) + 0, yb + 185);
     ov.tex.needsUpdate = true;
     const c = E.camera, d = 0.5, h = 2 * Math.tan(THREE.MathUtils.degToRad(c.fov / 2)) * d;
-    ov.mesh.scale.set(h * c.aspect, h, 1);
+    ov.mesh.scale.set(h * c.aspect, h / (16 / 9), 1);
     ov.mesh.position.copy(c.position).add(V(0, 0, -d).applyQuaternion(c.quaternion));
     ov.mesh.quaternion.copy(c.quaternion);
   };
@@ -452,7 +456,7 @@ decors.reno = (o = {}) => {
     };
   } else if (P === 'historien') {
     const hist = acteur('historien', -1.2, -1.45, 0.5);
-    const bandeau = bandeauJT('UN CARRELAGE GALLO-ROMAIN DANS UN SALON', 'Les experts sont bouleversés • « Une découverte majeure » • Le mur porteur, lui, n’a pas survécu •');
+    const bandeau = bandeauJT('CARRELAGE ROMAIN DANS UN SALON', 'Les experts sont bouleversés • « Une découverte majeure » • Le mur porteur, lui, n’a pas survécu •');
     const micro = ajout(new THREE.Group()); micro.add(cyl(0.015, 0.015, 0.22, 0x222)); micro.add(at(sphere(0.035, 0x333), 0, 0.12, 0));
     maj = (t) => {
       hist.pose('crouch', 0.6, 1, false); hist.visage('pleure', t, t > D * 0.5 && Math.sin(t * 2) > 0);
@@ -463,13 +467,13 @@ decors.reno = (o = {}) => {
       bandeau(t);
     };
   } else if (P === 'guichet') {
-    const toi = acteur('toi', -2.4, 3.3, Math.PI), caissier = acteur(TOURISTES[5], -2.4, 2.1, 0);
+    const toi = acteur('toi', -2.85, 3.3, Math.PI + 0.3), caissier = acteur(TOURISTES[5], -2.4, 2.1, 0);
     const billet = ajout(box(0.15, 0.002, 0.07, 0x8ad08a));
     maj = (t) => {
       toi.pose('idle', t); toi.viser('RightArm', 0.05, -0.4, 0.9); toi.viser('RightForeArm', 0, 0.1, 1); tenir(billet, toi, 'Right', 0, V(0, 0, 1)); billet.rotation.x = 0;
       toi.visage(t > D * 0.6 ? 'triste' : 'blase', t);
       caissier.pose('idle', t + 2); caissier.visage('sourire', t, true); pointer(caissier, -0.3, 0.3, 0.9, 'Left');
-      cam(-0.6, 1.8, 5.4, -2.4, 1.4, 2.4, 40);
+      cam(-1.3, 1.75, 6.6, -2.4, 1.45, 2.5, 38);
     };
   } else if (P === 'selfies') {
     const T6 = [0, 1, 2, 3, 4].map((i) => acteur(TOURISTES[i], [-0.3, 0.5, 1.4, 2.2, -1.1][i], [-0.9, -0.5, -0.8, -1.2, -1.1][i], [0.2, -0.1, -0.3, -0.5, 0.35][i]));
@@ -559,9 +563,9 @@ decors.reno = (o = {}) => {
         if (P === 'pots' || P === 'reponse' || P === 'lin') {
           meuf.viser('RightArm', -0.12, -0.55, 0.85); meuf.viser('RightForeArm', -0.12, 0.3, 1); meuf.viser('LeftArm', 0.12, -0.55, 0.85); meuf.viser('LeftForeArm', 0.12, 0.3, 1);
           tenir(pot1, meuf, 'Right', 0.02, V(0, 1, 0)); tenir(pot2, meuf, 'Left', 0.02, V(0, 1, 0));
-          pot1.rotation.y = pot2.rotation.y = meuf.g.rotation.y;
+          pot1.rotation.y = pot2.rotation.y = meuf.g.rotation.y + Math.PI;
         }
-        if (P === 'pots') { meuf.visage('sourire', t, true); toi.visage('choc', t); toi.g.visible = false; cam(-0.3, 1.35, 2.3, 0.55, 1.15, 0.75, 46); }
+        if (P === 'pots') { meuf.visage('sourire', t, true); toi.visage('choc', t); toi.g.visible = false; cam(-0.6, 1.4, 3.1, 0.55, 1.2, 0.75, 44); }
         if (P === 'regards') {
           // tête qui tourne : elle, le musée, le voisin derrière la vitrine
           const a = k < 0.33 ? 0 : k < 0.66 ? -0.9 : 0.5;
@@ -598,7 +602,7 @@ function planChambre(D) {
   const lit = meuble('bedDouble', -1.55, 0, 1.4, 0, { echelle: 1.25, couleurs: { carpet: 0xf0a8b8 } });
   meuble('sideTable', 0.5, 0, -0.6); meuble('lampRoundTable', 0.65, 0.55, -0.85);
   const lampe = new THREE.PointLight(0xffd8a0, 3, 4); lampe.position.set(0.8, 1.1, -0.7); ajout(lampe);
-  const cadre = pancarte('TOI ♥ ELLE', 0.7, 0.5, '#fff5e8', '#b01a2a', 0.4); cadre.position.set(-0.6, 1.8, -1.44); ajout(cadre);
+  const cadre = pancarte('TOI ♥ ELLE', 0.6, 0.4, '#fff5e8', '#b01a2a', 0.4); cadre.position.set(-1.7, 1.5, -1.44); ajout(cadre);
   const voisin = acteur('voisin', -0.6, 0, -1.0);
   const couette = ajout(rbox(1.5, 0.18, 1.3, 0.08, 0xf0a8b8, { roughness: 0.9 }));
   return (t) => {
@@ -690,7 +694,7 @@ decors.magasin = (o = {}) => {
       }
     }
   }
-  const panneau = pancarte('RAYON PEINTURE\n47 BLANCS', 1.6, 0.8, '#ff6a00', '#ffffff', 0.5); panneau.position.set(0, 2.9, -4); ajout(panneau);
+  const panneau = pancarte('47 BLANCS', 1.3, 0.5, '#ff6a00', '#ffffff', 0.6); panneau.position.set(0, 2.55, -3.2); ajout(panneau);
   for (let i = 0; i < 4; i++) { const l = ajout(box(0.2, 0.04, 2.5, 0xffffff, { emissive: 0xffffff, emissiveIntensity: 2 })); l.position.set(0, 3.4, -i * 3); }
   const meuf = acteur('meuf', -0.35, 0.2, -0.9), toi = acteur('toi', 0.6, 1.4, -0.3);
   const a = ajout(potPeinture('Lin naturel', '#efe6d2')), b = ajout(potPeinture("Coquille d'œuf", '#f3ecdc'));
@@ -773,13 +777,13 @@ decors.maison = (o = {}) => {
   for (let i = -2; i <= 2; i++) { if (i === 0) continue; const f = objet('ville/fence-1x3', { echelle: 2 }); f.position.set(i * 1.9 - 0.95, 0, 0.6); ajout(f); }
   ajout(objet('ville/tree-large', { echelle: 3 })).position.set(-4.2, 0, -2);
   ajout(objet('ville/tree-small', { echelle: 3 })).position.set(4, 0, -1.5);
-  const ban = pancarte('MONUMENT HISTORIQUE', 3.2, 0.55, '#1a3a7a', '#ffffff', 0.55); ban.position.set(0, 3.4, -1.2); ajout(ban);
+  const ban = pancarte('MONUMENT\nHISTORIQUE', 1.9, 0.8, '#1a3a7a', '#ffffff', 0.7); ban.position.set(0.3, 3.3, -1.2); ajout(ban);
   // rubalise rouge et blanche
   const rub = canvasTex(512, 32, (g, W, H) => { for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#e02020' : '#ffffff'; g.fillRect(i * W / 16, 0, W / 16, H); } });
   for (const [x, z, l, r] of [[0, 1.2, 4, 0]]) { const r1 = new THREE.Mesh(new THREE.PlaneGeometry(l, 0.08), new THREE.MeshStandardMaterial({ map: rub, side: THREE.DoubleSide })); r1.position.set(x, 0.95, z); r1.rotation.y = r; ajout(r1); }
   ajout(at(cyl(0.03, 0.03, 1, 0xe02020), -2, 0.5, 1.2)); ajout(at(cyl(0.03, 0.03, 1, 0xe02020), 2, 0.5, 1.2));
-  const interdit = pancarte('ACCÈS INTERDIT', 0.9, 0.4, '#ffffff', '#e02020', 0.45, 'même au propriétaire'); interdit.position.set(1.2, 1.25, 1.22); ajout(interdit);
-  ajout(at(cyl(0.025, 0.025, 1.1, 0x555555), 1.2, 0.55, 1.2));
+  const interdit = pancarte('ACCÈS INTERDIT', 0.9, 0.4, '#ffffff', '#e02020', 0.45, 'même au propriétaire'); interdit.position.set(2.0, 1.25, 1.22); ajout(interdit);
+  ajout(at(cyl(0.025, 0.025, 1.1, 0x555555), 2.0, 0.55, 1.2));
   const toi = acteur('toi', -0.6, 2.4, 0.2);
   const valise = ajout(rbox(0.4, 0.55, 0.18, 0.04, 0x2a5a9a)); valise.position.set(-1.05, 0.3, 2.5);
   const agent = acteur({ corps: 'costaud', teint: 0xd49a74, cheveux: 0x1a1a1a, haut: 0x1a2a4a, bas: 0x1a2a4a, chaussures: 0x111111 }, 0.8, 1.6, 0.3);
@@ -787,6 +791,6 @@ decors.maison = (o = {}) => {
     const k = t / D;
     toi.pose('idle', t); toi.visage(k < 0.5 ? 'choc' : 'triste', t); tete(toi, 0, k > 0.5 ? 0.25 : 0);
     agent.pose('idle', t + 2); agent.visage('blase', t); pointer(agent, -0.9, 0.05, 0.3, 'Left'); agent.g.rotation.y = -0.4;
-    cam(1.0, 1.9, 9.5 - k * 0.6, 0, 2.0, 0, 46);
+    cam(0.6, 1.9, 9.5 - k * 0.6, 0.5, 2.0, 0, 46);
   };
 };

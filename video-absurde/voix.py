@@ -26,9 +26,21 @@ tts = sherpa_onnx.OfflineTts(sherpa_onnx.OfflineTtsConfig(
         num_threads=4,
     ),
 ))
+pause = float(travail.get("pause_phrases", 0.0))
 for p in travail["phrases"]:
-    audio = tts.generate(p["texte"], sid=int(travail.get("locuteur", 0)), speed=float(travail.get("vitesse", 1.0)))
-    pcm = (np.clip(np.array(audio.samples), -1, 1) * 32767).astype(np.int16)
+    # une phrase peut être découpée en segments, séparés par un petit silence
+    segments = p.get("segments") or [p["texte"]]
+    morceaux, reperes, t, sr = [], [], 0.0, 22050
+    for k, seg in enumerate(segments):
+        audio = tts.generate(seg, sid=int(travail.get("locuteur", 0)), speed=float(travail.get("vitesse", 1.0)))
+        sr = audio.sample_rate
+        x = np.clip(np.array(audio.samples), -1, 1)
+        if k > 0 and pause > 0:
+            morceaux.append(np.zeros(int(pause * sr))); t += pause
+        reperes.append([t, t + len(x) / sr]); t += len(x) / sr
+        morceaux.append(x)
+    pcm = (np.concatenate(morceaux) * 32767).astype(np.int16)
     with wave.open(p["sortie"], "wb") as w:
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(audio.sample_rate)
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr)
         w.writeframes(pcm.tobytes())
+    json.dump(reperes, open(p["sortie"] + ".json", "w"))
