@@ -1618,4 +1618,6 @@ window.image = (t) => {
   composer.render();
   return renderer.domElement.toDataURL('image/jpeg', 0.92);
 };
-window.pret = true;
+// les autres modules (épisodes) réutilisent les outils du moteur
+export { THREE, decors, base, mat, mesh, box, rbox, sphere, capsule, cyl, at, sc, rot, texture, texCarrelage, texParquet, texRayures, panneauTexte,
+  rnd, V, orienter, particules, jaillissement, coeur3D, coeurCanvas, ecranCanvas, POLICE, rondRect, scene, camera, bokeh, mise, W, H, QUALITE, pmrem, renderer };

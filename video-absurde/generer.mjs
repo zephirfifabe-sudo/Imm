@@ -49,7 +49,8 @@ console.log('🎬 Rendu 3D…');
 const serveur = http.createServer((req, res) => {
   const f = path.join(ICI, decodeURIComponent(req.url.split('?')[0]));
   if (!f.startsWith(ICI) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
-  const type = f.endsWith('.js') ? 'text/javascript' : f.endsWith('.html') ? 'text/html' : 'application/octet-stream';
+  const types = { '.js': 'text/javascript', '.html': 'text/html', '.png': 'image/png', '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary', '.gltf': 'model/gltf+json' };
+  const type = types[path.extname(f).toLowerCase()] || 'application/octet-stream';
   res.writeHead(200, { 'Content-Type': type }); fs.createReadStream(f).pipe(res);
 }).listen(0);
 const port = serveur.address().port;
@@ -60,7 +61,7 @@ const page = await navigateur.newPage({ viewport: { width: 720, height: 1280 } }
 page.on('pageerror', (e) => console.error('Erreur page :', e.message));
 const qualite = process.env.QUALITE || 'haute'; // QUALITE=rapide pour un aperçu 2x plus rapide
 await page.goto(`http://localhost:${port}/scene.html?qualite=${qualite}`);
-await page.waitForFunction(() => window.pret === true, null, { timeout: 30000 });
+await page.waitForFunction(() => window.pret === true, null, { timeout: 180000 });
 
 let n = 0;
 for (const [i, p] of plans.entries()) {
